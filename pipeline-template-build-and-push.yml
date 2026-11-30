@@ -60,6 +60,12 @@ stages:
               setversion $(Build.BuildNumber) ${{ parameters.project }}
             displayName: 'Run Set-Version'
 
+          - task: UseDotNet@2
+            displayName: "Install .NET 11"
+            inputs:
+              version: '11.0.x'
+              packageType: sdk
+
           - task: DotNetCoreCLI@2
             displayName: 'Build ${{ parameters.project }}'
             inputs:
