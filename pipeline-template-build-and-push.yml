@@ -107,3 +107,4 @@ stages:
                 push "$(Build.ArtifactStagingDirectory)/*.nupkg"
                 --source "https://api.nuget.org/v3/index.json"
                 --api-key "${{ parameters.nugetApiKey }}"
+                --skip-duplicate
