@@ -55,7 +55,6 @@
   <Project Path="src/Adliance.AspNetCore.Buddy.GuiKit.BuildTasks/Adliance.AspNetCore.Buddy.GuiKit.BuildTasks.csproj" />
   <Project Path="src/Adliance.AspNetCore.Buddy.Highcharts/Adliance.AspNetCore.Buddy.Highcharts.csproj" />
   <Project Path="src/Adliance.AspNetCore.Buddy.Npgsql/Adliance.AspNetCore.Buddy.Npgsql.csproj" />
-  <Project Path="src/Adliance.AspNetCore.Buddy.OpenTelemetry/Adliance.AspNetCore.Buddy.OpenTelemetry.csproj" />
   <Project Path="src/Adliance.AspNetCore.Buddy.Pdf/Adliance.AspNetCore.Buddy.Pdf.csproj" />
   <Project Path="src/Adliance.AspNetCore.Buddy.Sms.Twilio/Adliance.AspNetCore.Buddy.Sms.Twilio.csproj" />
   <Project Path="src/Adliance.AspNetCore.Buddy.Storage/Adliance.AspNetCore.Buddy.Storage.csproj" />
