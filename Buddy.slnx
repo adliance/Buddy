@@ -15,7 +15,6 @@
     <File Path="pipeline-highcharts.yml" />
     <File Path="pipeline-mailjet.yml" />
     <File Path="pipeline-npgsql.yml" />
-    <File Path="pipeline-opentelemetry.yml" />
     <File Path="pipeline-pdf.yml" />
     <File Path="pipeline-qrcode.yml" />
     <File Path="pipeline-sendgrid.yml" />
