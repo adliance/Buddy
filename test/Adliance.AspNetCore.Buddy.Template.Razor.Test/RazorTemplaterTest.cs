@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,9 +7,9 @@ using Xunit;
 namespace Adliance.AspNetCore.Buddy.Template.Razor.Test;
 
 /// <summary>
-/// Exercises RazorTemplater against the real ASP.NET Core Razor view engine, using runtime compilation of
-/// the actual .cshtml files under RazorFixtures/Views. The only test double involved is the
-/// IWebHostEnvironment pointing at that fixture folder; view lookup, compilation and rendering are all real.
+/// Exercises RazorTemplater against the real ASP.NET Core Razor view engine, using the actual .cshtml files
+/// under Views/, which the Razor SDK compiles into this test assembly at build time (just like in a real app).
+/// View lookup and rendering are all real; no test doubles are involved.
 /// </summary>
 public class RazorTemplaterTest
 {
@@ -23,8 +22,8 @@ public class RazorTemplaterTest
         services.AddLogging();
         services.AddSingleton(diagnosticListener);
         services.AddSingleton<DiagnosticSource>(diagnosticListener);
-        services.AddSingleton<IWebHostEnvironment>(new TestWebHostEnvironment());
-        services.AddControllersWithViews().AddRazorRuntimeCompilation();
+        // a real host registers the entry assembly as application part; here the compiled views live in this test assembly.
+        services.AddControllersWithViews().AddApplicationPart(typeof(RazorTemplaterTest).Assembly);
         var provider = services.BuildServiceProvider();
 
         return new RazorTemplater(
