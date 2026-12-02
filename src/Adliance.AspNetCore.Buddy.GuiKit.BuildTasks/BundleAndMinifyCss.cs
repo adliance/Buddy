@@ -69,7 +69,7 @@ public class BundleAndMinifyCss : Microsoft.Build.Utilities.Task
             return path;
         }
 
-        return Path.GetFullPath(path, BaseDirectory);
+        return Path.GetFullPath(Path.Combine(BaseDirectory, path));
     }
 
     internal static string MinifyCss(string css) =>

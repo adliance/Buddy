@@ -81,6 +81,6 @@ public class BundleAndMinifyJs : Microsoft.Build.Utilities.Task
             return path;
         }
 
-        return Path.GetFullPath(path, BaseDirectory);
+        return Path.GetFullPath(Path.Combine(BaseDirectory, path));
     }
 }
