@@ -81,17 +81,30 @@ stages:
               arguments: '-v diag --verify-no-changes'
                                       
           - ${{ if ne(parameters.testProject, '') }}:
-            - task: DotNetCoreCLI@2
+            # Test projects run on Microsoft.Testing.Platform (opted in via global.json).
+            - script: >
+                dotnet test --project ${{ parameters.testProject }} --configuration Release
+                --results-directory "$(Agent.TempDirectory)/TestResults"
+                --report-trx
+                --coverage --coverage-output-format cobertura
+                --coverage-settings "$(Build.SourcesDirectory)/test/coverage.config"
               displayName: 'Test ${{ parameters.testProject }}'
+
+            - task: PublishTestResults@2
+              displayName: 'Publish test results'
+              condition: succeededOrFailed()
               inputs:
-                command: test
-                projects: '${{ parameters.testProject }}'
-                arguments: '--configuration Release --collect:"XPlat Code Coverage" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura'
+                testResultsFormat: VSTest
+                searchFolder: '$(Agent.TempDirectory)/TestResults'
+                testResultsFiles: |
+                  **/*.trx
+                  !**/merged/**
 
             - task: PublishCodeCoverageResults@2
               displayName: 'Publish code coverage report'
+              condition: succeededOrFailed()
               inputs:
-                summaryFileLocation: '$(Agent.TempDirectory)/**/*.cobertura.xml'
+                summaryFileLocation: '$(Agent.TempDirectory)/TestResults/**/*.cobertura.xml'
                                    
           - task: DotNetCoreCLI@2
             displayName: 'Pack ${{ parameters.project }}'

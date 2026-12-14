@@ -1,0 +1,21 @@
+{
+  "solution": {
+    "path": "Buddy.slnx",
+    "projects": [
+      "test\\Adliance.AspNetCore.Buddy.Email.AzureCommunicationServices.Test\\Adliance.AspNetCore.Buddy.Email.AzureCommunicationServices.Test.csproj",
+      "test\\Adliance.AspNetCore.Buddy.Email.Mailjet.Test\\Adliance.AspNetCore.Buddy.Email.Mailjet.Test.csproj",
+      "test\\Adliance.AspNetCore.Buddy.Email.SendGrid.Test\\Adliance.AspNetCore.Buddy.Email.SendGrid.Test.csproj",
+      "test\\Adliance.AspNetCore.Buddy.Email.Smtp.Test\\Adliance.AspNetCore.Buddy.Email.Smtp.Test.csproj",
+      "test\\Adliance.AspNetCore.Buddy.GuiKit.BuildTasks.Test\\Adliance.AspNetCore.Buddy.GuiKit.BuildTasks.Test.csproj",
+      "test\\Adliance.AspNetCore.Buddy.Highcharts.Test\\Adliance.AspNetCore.Buddy.Highcharts.Test.csproj",
+      "test\\Adliance.AspNetCore.Buddy.Pdf.Test\\Adliance.AspNetCore.Buddy.Pdf.Test.csproj",
+      "test\\Adliance.AspNetCore.Buddy.Storage.Test\\Adliance.AspNetCore.Buddy.Storage.Test.csproj",
+      "test\\Adliance.AspNetCore.Buddy.Template.Razor.Test\\Adliance.AspNetCore.Buddy.Template.Razor.Test.csproj",
+      "test\\Adliance.AspNetCore.Buddy.Test\\Adliance.AspNetCore.Buddy.Test.csproj",
+      "test\\Adliance.AspNetCore.Buddy.Testing.v3.Test\\Adliance.AspNetCore.Buddy.Testing.v3.Test.csproj",
+      "test\\Adliance.Buddy.Crypto.Test\\Adliance.Buddy.Crypto.Test.csproj",
+      "test\\Adliance.Buddy.DateTime.Test\\Adliance.Buddy.DateTime.Test.csproj",
+      "test\\Adliance.Buddy.QrCode.Tests\\Adliance.Buddy.QrCode.Tests.csproj"
+    ]
+  }
+}

@@ -14,6 +14,8 @@ trigger:
     include:
       - /src
       - /test
+      - global.json
+      - Buddy.Tests.slnf
       - pipeline-testsonly.yml
 
 stages:
@@ -69,14 +71,38 @@ stages:
               pwsh test/Adliance.AspNetCore.Buddy.Testing.Test/bin/Release/net11.0/playwright.ps1 install   
             displayName: 'Install Playwright executables'
             
-          - task: DotNetCoreCLI@2
-            displayName: 'Test'
+          # All test projects except Testing.Test run on Microsoft.Testing.Platform (opted in via global.json).
+          # Buddy.Tests.slnf lists them, because dotnet test refuses a solution that also contains a VSTest project.
+          - script: >
+              dotnet test --solution Buddy.Tests.slnf --configuration Release --no-build
+              --results-directory "$(Agent.TempDirectory)/TestResults/mtp"
+              --report-trx
+              --coverage --coverage-output-format cobertura
+              --coverage-settings "$(Build.SourcesDirectory)/test/coverage.config"
+            displayName: 'Test (Microsoft.Testing.Platform)'
+
+          # Testing.Test tests the xunit v2 package, so it stays on VSTest; its own global.json switches dotnet test back to VSTest mode.
+          - script: >
+              dotnet test --configuration Release --no-build
+              --logger trx
+              --results-directory "$(Agent.TempDirectory)/TestResults/vstest"
+              --collect:"XPlat Code Coverage"
+            workingDirectory: test/Adliance.AspNetCore.Buddy.Testing.Test
+            displayName: 'Test Adliance.AspNetCore.Buddy.Testing.Test (VSTest)'
+            condition: succeededOrFailed()
+
+          - task: PublishTestResults@2
+            displayName: 'Publish test results'
+            condition: succeededOrFailed()
             inputs:
-              command: test
-              projects: 'test/**/*.csproj'
-              arguments: '--configuration Release --collect:"XPlat Code Coverage" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura'
-              
+              testResultsFormat: VSTest
+              searchFolder: '$(Agent.TempDirectory)/TestResults'
+              testResultsFiles: |
+                **/*.trx
+                !**/merged/**
+
           - task: PublishCodeCoverageResults@2
             displayName: 'Publish code coverage report'
+            condition: succeededOrFailed()
             inputs:
-              summaryFileLocation: '$(Agent.TempDirectory)/**/*.cobertura.xml'
+              summaryFileLocation: '$(Agent.TempDirectory)/TestResults/**/*.cobertura.xml'
