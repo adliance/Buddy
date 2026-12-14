@@ -14,9 +14,9 @@ trigger:
     include:
       - /src
       - /test
-      - global.json
-      - Buddy.Tests.slnf
-      - pipeline-testsonly.yml
+      - /global.json
+      - /Buddy.Tests.slnf
+      - /pipeline-testsonly.yml
 
 stages:
   - stage: test

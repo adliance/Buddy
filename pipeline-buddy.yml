@@ -16,7 +16,7 @@ trigger:
     include:
       - /src/Adliance.AspNetCore.Buddy
       - /test/Adliance.AspNetCore.Buddy.Test
-      - pipeline-buddy.yml
+      - /pipeline-buddy.yml
 
 stages:
   - template: pipeline-template-build-and-push.yml

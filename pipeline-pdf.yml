@@ -16,7 +16,7 @@ trigger:
     include:
       - /src/Adliance.AspNetCore.Buddy.Pdf
       - /test/Adliance.AspNetCore.Buddy.Pdf.Test
-      - pipeline-pdf.yml
+      - /pipeline-pdf.yml
 
 stages:
   - template: pipeline-template-build-and-push.yml

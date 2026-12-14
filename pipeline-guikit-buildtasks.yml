@@ -16,6 +16,7 @@ trigger:
     include:
       - /src/Adliance.AspNetCore.Buddy.GuiKit.BuildTasks
       - /test/Adliance.AspNetCore.Buddy.GuiKit.BuildTasks.Test
+      - /pipeline-guikit-buildtasks.yml
 
 stages:
   - template: pipeline-template-build-and-push.yml

@@ -16,7 +16,7 @@ trigger:
     include:
       - /src/Adliance.AspNetCore.Buddy.Template.Razor
       - /test/Adliance.AspNetCore.Buddy.Template.Razor.Test
-      - pipeline-template-razor.yml
+      - /pipeline-template-razor.yml
 
 stages:
   - template: pipeline-template-build-and-push.yml

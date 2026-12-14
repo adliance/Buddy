@@ -15,6 +15,7 @@ trigger:
   paths:
     include:
       - /src/Adliance.Buddy.CodeStyle
+      - /pipeline-codestyle.yml
 
 stages:
   - template: pipeline-template-build-and-push.yml
