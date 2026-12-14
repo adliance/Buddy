@@ -43,7 +43,7 @@ public class AdliancePdferTest
             Assert.NotNull(stream);
             using (var reader = new StreamReader(stream ?? throw new Exception("Stream should not be null at this point.")))
             {
-                html = await reader.ReadToEndAsync();
+                html = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
             }
         }
 
@@ -53,7 +53,7 @@ public class AdliancePdferTest
             Assert.NotNull(stream);
             using (var reader = new StreamReader(stream ?? throw new Exception("Stream should not be null at this point.")))
             {
-                footer = await reader.ReadToEndAsync();
+                footer = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
             }
         }
 
@@ -86,7 +86,7 @@ public class AdliancePdferTest
     {
         var stream = GetType().Assembly.GetManifestResourceStream("Adliance.AspNetCore.Buddy.Pdf.Test.metadata_test.pdf");
         using var ms = new MemoryStream();
-        await stream!.CopyToAsync(ms);
+        await stream!.CopyToAsync(ms, TestContext.Current.CancellationToken);
         var metadata = await _pdfer.GetPdfMetadata(ms.ToArray());
         Assert.Equal(8, metadata.TotalPages);
         Assert.NotEmpty(metadata.Outline);

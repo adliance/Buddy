@@ -11,7 +11,7 @@ public class SendgridHealthCheckTest
     public async Task Health_Check_Succeeds()
     {
         var check = new SendgridHealthCheck(new SendGridConfiguration(), new NullLogger<SendgridHealthCheck>());
-        Assert.Equal(HealthStatus.Healthy, (await check.CheckHealthAsync(new HealthCheckContext())).Status);
+        Assert.Equal(HealthStatus.Healthy, (await check.CheckHealthAsync(new HealthCheckContext(), TestContext.Current.CancellationToken)).Status);
     }
 
     private sealed class SendGridConfiguration : ISendgridConfiguration

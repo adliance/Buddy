@@ -104,7 +104,7 @@ public class MatchesGoldenImagesTests
 
         if (!ImagesAreEqual(expected, actual))
         {
-            await actual.SaveAsPngAsync("actual-complex-madx.png");
+            await actual.SaveAsPngAsync("actual-complex-madx.png", cancellationToken: TestContext.Current.CancellationToken);
             Assert.Fail("Images did not match.");
         }
     }

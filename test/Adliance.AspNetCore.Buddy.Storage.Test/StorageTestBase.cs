@@ -25,7 +25,7 @@ public abstract class StorageTestBase
     [Fact]
     public async Task Can_Read_Containers()
     {
-        var containers = await _storage.ListContainers();
+        var containers = await _storage.ListContainers(TestContext.Current.CancellationToken);
         Assert.NotEmpty(containers);
     }
 
@@ -38,31 +38,31 @@ public abstract class StorageTestBase
             "another_directory",
             $"file-bytes-{Guid.NewGuid()}"
         };
-        Assert.False(await _storage.Exists(filePath));
-        Assert.Null(await _storage.Load(filePath));
+        Assert.False(await _storage.Exists(filePath, TestContext.Current.CancellationToken));
+        Assert.Null(await _storage.Load(filePath, TestContext.Current.CancellationToken));
 
-        await _storage.Save([1, 2, 3], true, filePath);
-        Assert.True(await _storage.Exists(filePath));
-        var bytes = await _storage.Load(filePath);
+        await _storage.Save([1, 2, 3], true, filePath, TestContext.Current.CancellationToken);
+        Assert.True(await _storage.Exists(filePath, TestContext.Current.CancellationToken));
+        var bytes = await _storage.Load(filePath, TestContext.Current.CancellationToken);
         Assert.NotNull(bytes);
         Assert.Equal(3, bytes.Length);
 
-        await Assert.ThrowsAnyAsync<Exception>(() => _storage.Save([4, 5, 6], false, filePath));
+        await Assert.ThrowsAnyAsync<Exception>(() => _storage.Save([4, 5, 6], false, filePath, TestContext.Current.CancellationToken));
 
-        await _storage.Save([4, 5], true, filePath);
+        await _storage.Save([4, 5], true, filePath, TestContext.Current.CancellationToken);
 
-        Assert.True(await _storage.Exists(filePath));
-        var bytesOverwritten = await _storage.Load(filePath);
+        Assert.True(await _storage.Exists(filePath, TestContext.Current.CancellationToken));
+        var bytesOverwritten = await _storage.Load(filePath, TestContext.Current.CancellationToken);
         Assert.NotNull(bytesOverwritten);
         Assert.Equal(2, bytesOverwritten.Length);
 
-        var uri = await _storage.GetDownloadUrl("nice_name", DateTimeOffset.UtcNow.AddDays(1), filePath);
+        var uri = await _storage.GetDownloadUrl("nice_name", DateTimeOffset.UtcNow.AddDays(1), filePath, TestContext.Current.CancellationToken);
         Assert.NotNull(uri);
         Assert.True(uri.ToString().Length > 30);
 
-        await _storage.Delete(filePath);
-        Assert.False(await _storage.Exists(filePath));
-        Assert.Null(await _storage.Load(filePath));
+        await _storage.Delete(filePath, TestContext.Current.CancellationToken);
+        Assert.False(await _storage.Exists(filePath, TestContext.Current.CancellationToken));
+        Assert.Null(await _storage.Load(filePath, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -74,11 +74,11 @@ public abstract class StorageTestBase
             "another_directory",
             $"file-stream-{Guid.NewGuid()}"
         };
-        Assert.False(await _storage.Exists(filePath));
+        Assert.False(await _storage.Exists(filePath, TestContext.Current.CancellationToken));
 
         await using (var ms = new MemoryStream())
         {
-            await _storage.Load(ms, filePath);
+            await _storage.Load(ms, filePath, TestContext.Current.CancellationToken);
             Assert.Empty(ms.ToArray());
         }
 
@@ -86,14 +86,14 @@ public abstract class StorageTestBase
         {
             ms.Write([1, 2, 3]);
             ms.Seek(0, SeekOrigin.Begin);
-            await _storage.Save(ms, true, filePath);
+            await _storage.Save(ms, true, filePath, TestContext.Current.CancellationToken);
         }
 
-        Assert.True(await _storage.Exists(filePath));
+        Assert.True(await _storage.Exists(filePath, TestContext.Current.CancellationToken));
 
         await using (var ms = new MemoryStream())
         {
-            await _storage.Load(ms, filePath);
+            await _storage.Load(ms, filePath, TestContext.Current.CancellationToken);
             Assert.NotEmpty(ms.ToArray());
             Assert.Equal(3, ms.ToArray().Length);
         }
@@ -102,35 +102,35 @@ public abstract class StorageTestBase
         {
             ms.Write([4, 5]);
             ms.Seek(0, SeekOrigin.Begin);
-            await Assert.ThrowsAnyAsync<Exception>(() => _storage.Save(ms, false, filePath));
+            await Assert.ThrowsAnyAsync<Exception>(() => _storage.Save(ms, false, filePath, TestContext.Current.CancellationToken));
         }
 
         await using (var ms = new MemoryStream())
         {
             ms.Write([4, 5]);
             ms.Seek(0, SeekOrigin.Begin);
-            await _storage.Save(ms, true, filePath);
+            await _storage.Save(ms, true, filePath, TestContext.Current.CancellationToken);
         }
 
-        Assert.True(await _storage.Exists(filePath));
+        Assert.True(await _storage.Exists(filePath, TestContext.Current.CancellationToken));
 
         await using (var ms = new MemoryStream())
         {
-            await _storage.Load(ms, filePath);
+            await _storage.Load(ms, filePath, TestContext.Current.CancellationToken);
             Assert.NotEmpty(ms.ToArray());
             Assert.Equal(2, ms.ToArray().Length);
         }
 
-        var uri = await _storage.GetDownloadUrl("nice_name", DateTimeOffset.UtcNow.AddDays(1), filePath);
+        var uri = await _storage.GetDownloadUrl("nice_name", DateTimeOffset.UtcNow.AddDays(1), filePath, TestContext.Current.CancellationToken);
         Assert.NotNull(uri);
         Assert.True(uri.ToString().Length > 30);
 
-        await _storage.Delete(filePath);
-        Assert.False(await _storage.Exists(filePath));
+        await _storage.Delete(filePath, TestContext.Current.CancellationToken);
+        Assert.False(await _storage.Exists(filePath, TestContext.Current.CancellationToken));
 
         await using (var ms = new MemoryStream())
         {
-            await _storage.Load(ms, filePath);
+            await _storage.Load(ms, filePath, TestContext.Current.CancellationToken);
             Assert.Empty(ms.ToArray());
         }
     }
@@ -139,15 +139,15 @@ public abstract class StorageTestBase
     public async Task Can_Read_Write_Update_Delete_List()
     {
         var container = "container-" + Guid.NewGuid();
-        Assert.Empty(await _storage.List(container));
+        Assert.Empty(await _storage.List(container, TestContext.Current.CancellationToken));
 
-        await _storage.Save([1, 2, 3], false, container, "file1.bin");
-        await _storage.Save([1, 2, 3, 4], false, container, "file2.bin");
-        await _storage.Save([1, 2, 3, 4, 5], false, container, "file3.bin");
-        Assert.Equal(3, (await _storage.List(container)).Count);
-        await _storage.Save([1, 2, 3, 4, 5, 6, 7], true, container, "file3.bin");
+        await _storage.Save([1, 2, 3], false, new string[] { container, "file1.bin" }, TestContext.Current.CancellationToken);
+        await _storage.Save([1, 2, 3, 4], false, new string[] { container, "file2.bin" }, TestContext.Current.CancellationToken);
+        await _storage.Save([1, 2, 3, 4, 5], false, new string[] { container, "file3.bin" }, TestContext.Current.CancellationToken);
+        Assert.Equal(3, (await _storage.List(container, TestContext.Current.CancellationToken)).Count);
+        await _storage.Save([1, 2, 3, 4, 5, 6, 7], true, new string[] { container, "file3.bin" }, TestContext.Current.CancellationToken);
 
-        var files = await _storage.List(container);
+        var files = await _storage.List(container, TestContext.Current.CancellationToken);
         Assert.Equal(3, files.Count);
         var file1 = files.Single(x => x.Path[1] == "file1.bin");
         Assert.InRange(file1.CreatedUtc, file1.UpdatedUtc.AddMilliseconds(-100), file1.UpdatedUtc);
@@ -159,10 +159,10 @@ public abstract class StorageTestBase
         Assert.Equal("file3.bin", file3.Path[1]);
         Assert.Equal(7, file3.SizeBytes);
 
-        await _storage.Delete(container, "file2.bin");
-        Assert.Equal(2, (await _storage.List(container)).Count);
+        await _storage.Delete(new string[] { container, "file2.bin" }, TestContext.Current.CancellationToken);
+        Assert.Equal(2, (await _storage.List(container, TestContext.Current.CancellationToken)).Count);
 
-        await _storage.Delete(container, "file1.bin");
+        await _storage.Delete(new string[] { container, "file1.bin" }, TestContext.Current.CancellationToken);
         // await _storage.Delete(container, "file3.bin");
         // Assert.Empty(await _storage.List(container));
     }

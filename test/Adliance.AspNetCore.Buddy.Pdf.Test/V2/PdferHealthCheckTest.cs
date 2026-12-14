@@ -12,6 +12,6 @@ public class PdferHealthCheckTest
     public async Task Health_Check_Succeeds()
     {
         var check = new PdferHealthCheck(new MockedPdferConfiguration(), new NullLogger<PdferHealthCheck>());
-        Assert.Equal(HealthStatus.Healthy, (await check.CheckHealthAsync(new HealthCheckContext())).Status);
+        Assert.Equal(HealthStatus.Healthy, (await check.CheckHealthAsync(new HealthCheckContext(), TestContext.Current.CancellationToken)).Status);
     }
 }

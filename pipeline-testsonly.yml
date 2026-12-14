@@ -36,6 +36,11 @@ stages:
             inputs:
               version: '10.0.x'
               packageType: sdk
+          - task: UseDotNet@2
+            displayName: "Install .NET 11"
+            inputs:
+              version: '11.0.x'
+              packageType: sdk
               
           - task: DotNetCoreCLI@2
             displayName: 'Build'
@@ -48,7 +53,7 @@ stages:
             displayName: 'Lint'
             inputs:
               command: custom
-              projects: 'Buddy.sln'
+              projects: 'Buddy.slnx'
               custom: format
               arguments: '-v diag --verify-no-changes'
               
@@ -57,11 +62,11 @@ stages:
             displayName: 'Install PowerShell tool'
             
           - script: |
-              pwsh test/Adliance.AspNetCore.Buddy.Testing.Test/bin/Release/net10.0/playwright.ps1 install-deps   
+              pwsh test/Adliance.AspNetCore.Buddy.Testing.Test/bin/Release/net11.0/playwright.ps1 install-deps   
             displayName: 'Install Playwright dependencies'
             
           - script: |
-              pwsh test/Adliance.AspNetCore.Buddy.Testing.Test/bin/Release/net10.0/playwright.ps1 install   
+              pwsh test/Adliance.AspNetCore.Buddy.Testing.Test/bin/Release/net11.0/playwright.ps1 install   
             displayName: 'Install Playwright executables'
             
           - task: DotNetCoreCLI@2

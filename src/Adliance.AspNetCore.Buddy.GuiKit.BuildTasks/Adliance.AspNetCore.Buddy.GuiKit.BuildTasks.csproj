@@ -27,7 +27,7 @@
       <IncludeAssets>compile; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="NUglify" Version="1.24.1" PrivateAssets="all" />
-    <PackageReference Include="Adliance.Buddy.CodeStyle" Version="8.2.0.1" />
+    <PackageReference Include="Adliance.Buddy.CodeStyle" Version="8.2.0.2" />
   </ItemGroup>
 
   <ItemGroup>

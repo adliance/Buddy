@@ -17,7 +17,7 @@ public class AdliancePdferTest
     {
         var bytes = await _pdfer.HtmlToPdf("This is <b>my</b> <u>HTML</u> test.", new PdfOptions());
         var localDebugDirectory = new DirectoryInfo(LocalDebugDirectory);
-        if (localDebugDirectory.Exists) await File.WriteAllBytesAsync(Path.Combine(localDebugDirectory.FullName, Guid.NewGuid() + ".pdf"), bytes);
+        if (localDebugDirectory.Exists) await File.WriteAllBytesAsync(Path.Combine(localDebugDirectory.FullName, Guid.NewGuid() + ".pdf"), bytes, TestContext.Current.CancellationToken);
 
         Assert.InRange(bytes.Length, 7_000, 14_000);
     }
@@ -36,7 +36,7 @@ public class AdliancePdferTest
         });
 
         var localDebugDirectory = new DirectoryInfo(LocalDebugDirectory);
-        if (localDebugDirectory.Exists) await File.WriteAllBytesAsync(Path.Combine(localDebugDirectory.FullName, Guid.NewGuid() + ".pdf"), bytes);
+        if (localDebugDirectory.Exists) await File.WriteAllBytesAsync(Path.Combine(localDebugDirectory.FullName, Guid.NewGuid() + ".pdf"), bytes, TestContext.Current.CancellationToken);
         Assert.InRange(bytes.Length, 11_000, 20_000);
     }
 
@@ -71,7 +71,7 @@ public class AdliancePdferTest
             Assert.NotNull(stream);
             using (var reader = new StreamReader(stream ?? throw new Exception("Stream should not be null at this point.")))
             {
-                footer = await reader.ReadToEndAsync();
+                footer = await reader.ReadToEndAsync(TestContext.Current.CancellationToken);
             }
         }
 
@@ -87,7 +87,7 @@ public class AdliancePdferTest
         });
 
         var localDebugDirectory = new DirectoryInfo(LocalDebugDirectory);
-        if (localDebugDirectory.Exists) await File.WriteAllBytesAsync(Path.Combine(localDebugDirectory.FullName, Guid.NewGuid() + ".pdf"), bytes);
+        if (localDebugDirectory.Exists) await File.WriteAllBytesAsync(Path.Combine(localDebugDirectory.FullName, Guid.NewGuid() + ".pdf"), bytes, TestContext.Current.CancellationToken);
         Assert.InRange(bytes.Length, lowerExpectedSize, higherExpectedSize);
     }
 }

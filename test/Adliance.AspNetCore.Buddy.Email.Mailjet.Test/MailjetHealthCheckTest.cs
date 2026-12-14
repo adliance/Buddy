@@ -11,6 +11,6 @@ public class MailjetHealthCheckTest
     public async Task Health_Check_Succeeds()
     {
         var check = new MailjetHealthCheck(new MockedMailjetConfiguration(), new MockedEmailConfiguration(), NullLogger<MailjetHealthCheck>.Instance);
-        Assert.Equal(HealthStatus.Healthy, (await check.CheckHealthAsync(new HealthCheckContext())).Status);
+        Assert.Equal(HealthStatus.Healthy, (await check.CheckHealthAsync(new HealthCheckContext(), TestContext.Current.CancellationToken)).Status);
     }
 }

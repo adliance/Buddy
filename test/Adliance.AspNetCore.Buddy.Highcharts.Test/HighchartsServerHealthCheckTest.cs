@@ -11,7 +11,7 @@ public class HighchartsServerHealthCheckTest
     {
         var service = new HighchartsServer(new MockedHighchartsServerSettings());
         var healthCheck = new HighchartsServerHealthCheck(service);
-        var result = await healthCheck.CheckHealthAsync(new HealthCheckContext());
+        var result = await healthCheck.CheckHealthAsync(new HealthCheckContext(), TestContext.Current.CancellationToken);
         Assert.True(HealthStatus.Healthy == result.Status, $"Health check status is {result.Status} ({result.Description} / {result.Exception?.Message}).");
     }
 }

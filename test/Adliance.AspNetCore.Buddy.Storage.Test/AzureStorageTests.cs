@@ -14,7 +14,7 @@ public class AzureStorageTest() : StorageTestBase(StorageType.Azure)
             IgnoreCertificateErrors = true
         };
         var storage = new AzureStorage(options);
-        var containers = await storage.ListContainers();
+        var containers = await storage.ListContainers(TestContext.Current.CancellationToken);
         Assert.NotEmpty(containers);
     }
 }

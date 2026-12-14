@@ -11,6 +11,6 @@ public class StorageHealthCheckTest
     public async Task Health_Check_Succeeds()
     {
         var check = new StorageHealthCheck(new LocalStorage(new MockedStorageConfiguration()));
-        Assert.Equal(HealthStatus.Healthy, (await check.CheckHealthAsync(new HealthCheckContext())).Status);
+        Assert.Equal(HealthStatus.Healthy, (await check.CheckHealthAsync(new HealthCheckContext(), TestContext.Current.CancellationToken)).Status);
     }
 }
