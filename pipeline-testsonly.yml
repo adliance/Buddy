@@ -7,6 +7,7 @@ resources:
   - repo: self
 
 trigger:
+  batch: true
   branches:
     exclude:
       - master
