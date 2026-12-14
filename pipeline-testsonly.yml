@@ -25,7 +25,7 @@ stages:
         variables:
           Adliance_Buddy_Tests__AzureStorageConnectionString: "$(azure_storage_connection_string)"
         pool:
-          vmImage: 'ubuntu-latest'
+          name: 'Default'
           
         steps:
           - task: UseDotNet@2

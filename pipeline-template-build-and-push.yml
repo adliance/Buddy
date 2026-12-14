@@ -40,7 +40,7 @@ stages:
           Adliance_Buddy_Tests__Mailjet_PublicApiKey: ${{ parameters.mailjetPublicApiKey }}
           Adliance_Buddy_Tests__Mailjet_PrivateApiKey: ${{ parameters.mailjetPrivateApiKey }}
         pool:
-          vmImage: 'ubuntu-latest'
+          name: 'Default'
           
         steps:
           - task: UseDotNet@2
