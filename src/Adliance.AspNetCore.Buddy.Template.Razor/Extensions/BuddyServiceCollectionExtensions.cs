@@ -4,12 +4,26 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Adliance.AspNetCore.Buddy.Template.Razor.Extensions;
 
 /// <summary>
-/// Extension methods for <see cref="IBuddyServiceCollection"/>.
+/// Extension methods for <see cref="IBuddyServiceCollection"/> to register the Razor templating services.
+/// All services are registered as transient. Razor rendering needs the MVC view services, so also call
+/// <c>services.AddControllersWithViews()</c> (or <c>AddMvc()</c>/<c>AddRazorPages()</c>).
 /// </summary>
+/// <example>
+/// <code>
+/// using Adliance.AspNetCore.Buddy.Abstractions.Extensions;
+/// using Adliance.AspNetCore.Buddy.Pdf.V2.Extensions;
+/// using Adliance.AspNetCore.Buddy.Template.Razor.Extensions;
+///
+/// builder.Services.AddControllersWithViews();
+/// builder.Services.AddBuddy()
+///     .AddPdf(builder.Configuration.GetSection("Pdf"))
+///     .AddRazorPdfV2Renderer();
+/// </code>
+/// </example>
 public static class BuddyServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the razor templater to the specified <see cref="IServiceCollection"/>.
+    /// Registers <see cref="RazorTemplater"/> as <see cref="ITemplater"/>.
     /// </summary>
     /// <param name="services">The <see cref="IBuddyServiceCollection" /> to add services to.</param>
     /// <returns>The <see cref="IBuddyServiceCollection" /> so that additional calls can be chained.</returns>
@@ -20,7 +34,8 @@ public static class BuddyServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Adds the razor templater and the PDF V1 renderer to the specified <see cref="IServiceCollection"/>.
+    /// Registers <see cref="RazorTemplater"/> as <see cref="ITemplater"/> and <see cref="V1.PdfRenderer"/> as <see cref="V1.IPdfRenderer"/>.
+    /// Requires the V1 <c>IPdfer</c>, registered with <c>AddPdf(...)</c> from <c>Adliance.AspNetCore.Buddy.Pdf.V1.Extensions</c>.
     /// </summary>
     /// <param name="services">The <see cref="IBuddyServiceCollection" /> to add services to.</param>
     /// <returns>The <see cref="IBuddyServiceCollection" /> so that additional calls can be chained.</returns>
@@ -32,7 +47,8 @@ public static class BuddyServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Adds the razor templater and the PDF V2 renderer to the specified <see cref="IServiceCollection"/>.
+    /// Registers <see cref="RazorTemplater"/> as <see cref="ITemplater"/> and <see cref="V2.PdfRenderer"/> as <see cref="V2.IPdfRenderer"/>.
+    /// Requires the V2 <c>IPdfer</c>, registered with <c>AddPdf(...)</c> from <c>Adliance.AspNetCore.Buddy.Pdf.V2.Extensions</c>.
     /// </summary>
     /// <param name="services">The <see cref="IBuddyServiceCollection" /> to add services to.</param>
     /// <returns>The <see cref="IBuddyServiceCollection" /> so that additional calls can be chained.</returns>
@@ -44,7 +60,8 @@ public static class BuddyServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Adds the razor templater and the email renderer to the specified <see cref="IServiceCollection"/>.
+    /// Registers <see cref="RazorTemplater"/> as <see cref="ITemplater"/> and <see cref="EmailRenderer"/> as <see cref="IEmailRenderer"/>.
+    /// Requires an <see cref="IEmailer"/>, registered by one of the <c>Adliance.AspNetCore.Buddy.Email.*</c> packages.
     /// </summary>
     /// <param name="services">The <see cref="IBuddyServiceCollection" /> to add services to.</param>
     /// <returns>The <see cref="IBuddyServiceCollection" /> so that additional calls can be chained.</returns>
@@ -56,7 +73,8 @@ public static class BuddyServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Adds the razor templater and the SMS renderer to the specified <see cref="IServiceCollection"/>.
+    /// Registers <see cref="RazorTemplater"/> as <see cref="ITemplater"/> and <see cref="SmsRenderer"/> as <see cref="ISmsRenderer"/>.
+    /// Requires an <see cref="ISmser"/>, e.g. from <c>Adliance.AspNetCore.Buddy.Sms.Twilio</c>.
     /// </summary>
     /// <param name="services">The <see cref="IBuddyServiceCollection" /> to add services to.</param>
     /// <returns>The <see cref="IBuddyServiceCollection" /> so that additional calls can be chained.</returns>

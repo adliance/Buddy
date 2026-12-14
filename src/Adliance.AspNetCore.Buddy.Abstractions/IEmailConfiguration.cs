@@ -2,49 +2,53 @@
 namespace Adliance.AspNetCore.Buddy.Abstractions;
 
 /// <summary>
-/// Specifies the contract of a configuration for an email provider.
+/// Provider-independent email settings, applied by <see cref="EmailerBase"/> to every email. The email provider packages bind it
+/// from the configuration section passed to their <c>AddXyz(IConfigurationSection emailSection, ...)</c> overload into a
+/// <see cref="DefaultEmailConfiguration"/>, so the JSON keys equal the property names.
 /// </summary>
 public interface IEmailConfiguration
 {
     /// <summary>
-    /// The name of the sender.
+    /// The display name of the default sender, used when no explicit sender is passed. Also used as reply-to display name.
     /// </summary>
     string SenderName { get; }
 
     /// <summary>
-    /// The email address of the sender.
+    /// The email address of the default sender, used when no explicit sender is passed.
     /// </summary>
     string SenderAddress { get; }
 
     /// <summary>
-    /// The "reply to" address (can be different from the sender address).
+    /// The default "Reply-To" address (can be different from the sender address), used when no explicit sender is passed.
     /// </summary>
     string ReplyToAddress { get; }
 
     /// <summary>
-    /// The email address all emails are optionally redirected to.
+    /// If not empty, every To, CC and BCC address is replaced by this address (useful for test/staging environments).
+    /// The replacement is done in place on the passed <see cref="IEmailRecipient"/> objects. Empty or <see langword="null"/> disables redirection.
     /// </summary>
     string RedirectAllEmailsTo { get; }
 
     /// <summary>
-    /// If set, this text will be prepended to all subjects that are being sent.
+    /// If not empty, this text is prepended verbatim (no separator is added) to the subject of every email.
     /// </summary>
     string? SubjectPrefix { get; }
 
     /// <summary>
-    /// If set, this text will be appended to all subjects that are being sent.
+    /// If not empty, this text is appended verbatim (no separator is added) to the subject of every email.
     /// </summary>
     string? SubjectPostfix { get; }
 
     /// <summary>
-    /// If true all emails are discarded.
+    /// If <see langword="true"/>, all emails are silently discarded: <c>Send</c> returns successfully without contacting the provider.
     /// </summary>
     bool Disable { get; }
 }
 
 // ReSharper disable once UnusedType.Global
 /// <summary>
-/// A default email configuration class.
+/// Default settable implementation of <see cref="IEmailConfiguration"/>, suitable for binding from <c>appsettings.json</c>.
+/// All string properties default to <see cref="string.Empty"/>, <see cref="Disable"/> defaults to <see langword="false"/>.
 /// </summary>
 public class DefaultEmailConfiguration : IEmailConfiguration
 {

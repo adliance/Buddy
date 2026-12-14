@@ -6,7 +6,8 @@ using static System.String;
 namespace Adliance.AspNetCore.Buddy.Template.Razor;
 
 /// <summary>
-/// Renders a razor template and sends the result as SMS.
+/// Default <see cref="ISmsRenderer"/>: renders the template with <see cref="ITemplater"/> and sends it with <see cref="ISmser"/>.
+/// Members are virtual so they can be overridden.
 /// </summary>
 public class SmsRenderer : ISmsRenderer
 {

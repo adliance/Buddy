@@ -8,6 +8,10 @@ using Npgsql;
 
 namespace Adliance.AspNetCore.Buddy.Npgsql;
 
+/// <summary>
+/// Passwordless authentication against Azure Database for PostgreSQL with Microsoft Entra ID access tokens
+/// (scope <c>https://ossrdbms-aad.database.windows.net/.default</c>) that are used as the password and refreshed in the background.
+/// </summary>
 public static class PostgresEntraAuthentication
 {
     private const string Scope = "https://ossrdbms-aad.database.windows.net/.default";
@@ -17,14 +21,41 @@ public static class PostgresEntraAuthentication
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan FailedRefreshInterval = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// Determines whether Entra authentication is needed, i.e. whether <paramref name="connectionString"/> contains no password.
+    /// </summary>
+    /// <param name="connectionString">An Npgsql connection string.</param>
+    /// <returns><c>true</c> if the connection string has no (or an empty) <c>Password</c>; this is also the case for an empty connection string.</returns>
+    /// <exception cref="ArgumentException">Thrown if <paramref name="connectionString"/> is not a valid Npgsql connection string.</exception>
     public static bool IsRequired(string connectionString)
         => string.IsNullOrWhiteSpace(new NpgsqlConnectionStringBuilder(connectionString).Password);
 
+    /// <summary>
+    /// Configures <paramref name="builder"/> to authenticate with Entra ID tokens obtained from a new
+    /// <see cref="DefaultAzureCredential"/> (managed identity in Azure, developer sign-in locally).
+    /// See <see cref="Configure(NpgsqlDataSourceBuilder, TokenCredential)"/> for details.
+    /// </summary>
+    /// <param name="builder">The data source builder to configure; modified in place.</param>
     public static void Configure(NpgsqlDataSourceBuilder builder)
     {
         Configure(builder, new DefaultAzureCredential());
     }
 
+    /// <summary>
+    /// Configures <paramref name="builder"/> to authenticate with Entra ID access tokens from <paramref name="credential"/>.
+    /// A periodic password provider requests a token every 5 minutes (the credential caches it until shortly before expiry),
+    /// retrying after 10 seconds on failure.
+    /// </summary>
+    /// <remarks>
+    /// If the connection string has no <c>Username</c>, a token is requested synchronously right away and the username is
+    /// derived from it: the last segment of the <c>xms_mirid</c> claim for managed identities (the identity name, or for a
+    /// system-assigned identity the name of the resource it belongs to, e.g. the App Service), otherwise the <c>upn</c>,
+    /// <c>preferred_username</c> or <c>unique_name</c> claim for users. Set <c>Username</c> explicitly when access is granted
+    /// via a group or the PostgreSQL role has a different name.
+    /// </remarks>
+    /// <param name="builder">The data source builder to configure; its connection string username may be set.</param>
+    /// <param name="credential">The credential that provides the access tokens.</param>
+    /// <exception cref="InvalidOperationException">Thrown if no username is configured and none can be derived from the token.</exception>
     public static void Configure(NpgsqlDataSourceBuilder builder, TokenCredential credential)
     {
         var tokenRequest = new TokenRequestContext([Scope]);

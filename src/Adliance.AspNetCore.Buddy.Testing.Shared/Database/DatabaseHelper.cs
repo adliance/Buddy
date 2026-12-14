@@ -4,8 +4,25 @@ using Testcontainers.PostgreSql;
 
 namespace Adliance.AspNetCore.Buddy.Testing.Shared.Database;
 
+/// <summary>
+/// Provides the test database described by <see cref="DatabaseOptions"/>: starts a SQL Server or PostgreSQL container with
+/// Testcontainers, or uses an existing local server.
+/// </summary>
 public static class DatabaseHelper
 {
+    /// <summary>
+    /// Provides the database and returns its connection strings.
+    /// </summary>
+    /// <remarks>
+    /// <para>Containers join <see cref="DatabaseOptions.Network"/> under the alias <c>db</c>, use the Testcontainers default
+    /// credentials and a random host port, and the connection strings point to a database named <c>db</c>. The database itself is
+    /// not created; the app (e.g. EF Core <c>Migrate()</c>) or your fixture has to create it.</para>
+    /// <para>For the local variants, <see cref="DatabaseOptions.LocalDbConnectionString"/> is used as external connection string, and
+    /// the internal one is the same with <c>localhost</c> replaced by <c>host.docker.internal</c>. Nothing is started or cleaned up.</para>
+    /// </remarks>
+    /// <param name="options">The database options. For container types, <see cref="DatabaseOptions.Network"/> must be set (the fixture does that).</param>
+    /// <returns>The provided database; dispose it to stop and remove the container.</returns>
+    /// <exception cref="Exception">Thrown if a local type is used without <see cref="DatabaseOptions.LocalDbConnectionString"/>, or the type is unknown.</exception>
     public static async Task<DatabaseResult> Setup(DatabaseOptions options)
     {
         if (options.Type == DatabaseType.UseSqlServerContainer)

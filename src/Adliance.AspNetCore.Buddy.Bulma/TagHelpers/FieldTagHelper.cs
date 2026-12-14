@@ -12,6 +12,28 @@ using Microsoft.AspNetCore.Razor.TagHelpers;
 
 namespace Adliance.AspNetCore.Buddy.Bulma.TagHelpers;
 
+/// <summary>
+/// Renders <c>&lt;field asp-for="..."&gt;</c> as a complete Bulma form field: label, control, optional icon/addons, validation message,
+/// help and warning text. The control type is picked from the attributes and the model type:
+/// <list type="bullet">
+/// <item><description><c>items</c> set → <c>&lt;select&gt;</c>, or a list of checkboxes if <c>checkboxes</c> is also set (model should be a collection).</description></item>
+/// <item><description><see cref="bool"/>/<see cref="Nullable{Boolean}"/> model without <c>items</c> → single checkbox.</description></item>
+/// <item><description><c>password</c> → password input; <c>multi-line</c> → textarea; <c>file-upload</c>/<c>multiple-file-upload</c> → Bulma file input.</description></item>
+/// <item><description><see cref="DateTime"/>/<see cref="DateOnly"/> → <c>type="date"</c>; <see cref="TimeOnly"/> → <c>type="time"</c>; <c>number</c> → <c>type="number"</c>.
+/// These add a hidden <c>__Invariant</c> field so ASP.NET Core model binding parses the value with the invariant culture.</description></item>
+/// <item><description>otherwise → <c>type="text"</c> input (the model type does not influence the input type; use the attributes above).</description></item>
+/// </list>
+/// The <c>&lt;field&gt;</c> element itself becomes a plain <c>&lt;div&gt;</c>. Child content is inserted inside the control before the generated input,
+/// so <c>&lt;field label="..."&gt;custom markup&lt;/field&gt;</c> without <c>asp-for</c> renders just label and custom markup.
+/// Texts given in <c>label</c>, <c>help</c>, <c>warning</c>, <c>prepend</c> and <c>append</c> are inserted as raw HTML (not encoded).
+/// </summary>
+/// <example>
+/// <code>
+/// &lt;field asp-for="Email" label="E-mail" icon="envelope" placeholder="name@example.com" required /&gt;
+/// &lt;field asp-for="Country" label="Country" items="@SelectLists.For&lt;Country&gt;()" /&gt;
+/// &lt;field asp-for="Price" label="Price" number step="0.01" min="0" append="EUR" /&gt;
+/// </code>
+/// </example>
 [HtmlTargetElement("field")]
 public class FieldTagHelper : TagHelper
 {
@@ -20,47 +42,138 @@ public class FieldTagHelper : TagHelper
     // Cf. https://github.com/dotnet/aspnetcore/blob/main/src/Mvc/Mvc.Core/src/ModelBinding/FormValueHelper.cs#L6
     private const string CultureInvariantFieldName = "__Invariant";
 
+    /// <summary>
+    /// Creates the tag helper. Instantiated by Razor; <paramref name="htmlGenerator"/> is resolved from DI (registered by MVC).
+    /// </summary>
+    /// <param name="htmlGenerator">The MVC HTML generator used to render labels, inputs, selects and validation messages.</param>
     public FieldTagHelper(IHtmlGenerator htmlGenerator)
     {
         _htmlGenerator = htmlGenerator;
     }
 
+    /// <summary>
+    /// The current view context, set automatically by Razor.
+    /// </summary>
     [HtmlAttributeNotBound, ViewContext] public ViewContext ViewContext { get; set; } = null!;
+    /// <summary>
+    /// Attribute <c>asp-for</c>: the model property to render. Determines name, id, value, label <c>for</c>, validation and the control type.
+    /// Without it, only the label, child content, help and warning are rendered.
+    /// </summary>
     [HtmlAttributeName("asp-for")] public ModelExpression? For { get; set; } = null!;
+    /// <summary>
+    /// Attribute <c>label</c>: the label text above the control. For a single checkbox it is shown next to the checkbox instead,
+    /// and <see cref="Placeholder"/> is used as the label above it. No label is rendered if empty.
+    /// </summary>
     [HtmlAttributeName("label")] public string? Label { get; set; }
+    /// <summary>
+    /// Attribute <c>append</c>: static addon text (Bulma <c>button is-static</c>) shown after the control, e.g. a unit like <c>"EUR"</c>.
+    /// </summary>
     [HtmlAttributeName("append")] public string? Append { get; set; }
+    /// <summary>
+    /// Attribute <c>prepend</c>: static addon text (Bulma <c>button is-static</c>) shown before the control.
+    /// </summary>
     [HtmlAttributeName("prepend")] public string? Prepend { get; set; }
+    /// <summary>
+    /// Attribute <c>icon</c>: Font Awesome icon shown left of the control. A value starting with <c>fa</c> is used as CSS classes as-is
+    /// (e.g. <c>"fas fa-user"</c>); any other value is expanded to the Font Awesome Pro duotone class <c>"fad fa-{icon}"</c>.
+    /// </summary>
     [HtmlAttributeName("icon")] public string? Icon { get; set; }
+    /// <summary>
+    /// Attribute <c>help</c>: help text rendered below the control (<c>&lt;div class="help"&gt;</c>).
+    /// </summary>
     [HtmlAttributeName("help")] public string? Help { get; set; }
+    /// <summary>
+    /// Attribute <c>warning</c>: warning text rendered below the control (<c>help is-warning</c>); also gives the control the <c>is-warning</c> state.
+    /// </summary>
     [HtmlAttributeName("warning")] public string? Warning { get; set; }
+    /// <summary>
+    /// Attribute <c>is-warning</c>: gives the control the <c>is-warning</c> state without a warning text. A model validation error (<c>is-danger</c>) takes precedence.
+    /// </summary>
     [HtmlAttributeName("is-warning")] public bool IsWarning { get; set; }
+    /// <summary>
+    /// Attribute <c>placeholder</c>: placeholder of text-like inputs. For a single checkbox it is the label above the checkbox;
+    /// for file uploads it is the text of the "choose file" button.
+    /// </summary>
     [HtmlAttributeName("placeholder")] public string? Placeholder { get; set; }
+    /// <summary>
+    /// Attribute <c>items</c>: options for a select (or checkbox list with <see cref="Checkboxes"/>), e.g. from <see cref="SelectLists"/>.
+    /// Requires <see cref="For"/>.
+    /// </summary>
     [HtmlAttributeName("items")] public IEnumerable<SelectListItem>? Items { get; set; }
+    /// <summary>
+    /// Attribute <c>multi-line</c>: renders a <c>&lt;textarea&gt;</c> with <see cref="Rows"/> rows.
+    /// </summary>
     [HtmlAttributeName("multi-line")] public bool MultiLine { get; set; }
+    /// <summary>
+    /// Attribute <c>file-upload</c>: renders a Bulma file input that shows the selected file name. Bind the property to <c>IFormFile</c>.
+    /// </summary>
     [HtmlAttributeName("file-upload")] public bool FileUpload { get; set; }
+    /// <summary>
+    /// Attribute <c>file-upload-accept</c>: value of the <c>accept</c> attribute of the file input, e.g. <c>".pdf,image/*"</c>.
+    /// </summary>
     [HtmlAttributeName("file-upload-accept")] public string? FileUploadAcceptFilter { get; set; }
+    /// <summary>
+    /// Attribute <c>multiple-file-upload</c>: like <see cref="FileUpload"/> but allows selecting multiple files (bind to a collection of <c>IFormFile</c>).
+    /// </summary>
     [HtmlAttributeName("multiple-file-upload")] public bool MultipleFileUpload { get; set; }
+    /// <summary>
+    /// Attribute <c>multiple-file-upload-files-label</c>: word shown after the count when several files are selected (e.g. "3 Files"). Defaults to <c>"Files"</c>.
+    /// </summary>
     [HtmlAttributeName("multiple-file-upload-files-label")]
     public string? MultipleFileUploadFilesLabel { get; set; } = "Files";
+    /// <summary>
+    /// Attribute <c>checkboxes</c>: together with <see cref="Items"/>, renders one checkbox per item instead of a select. All checkboxes use the
+    /// property name (not the full prefixed name) as <c>name</c>; items whose value matches an element of the model collection (case-insensitive) are checked.
+    /// </summary>
     [HtmlAttributeName("checkboxes")] public bool Checkboxes { get; set; }
+    /// <summary>
+    /// Attribute <c>rows</c>: number of rows of a <see cref="MultiLine"/> textarea. Defaults to 6.
+    /// </summary>
     [HtmlAttributeName("rows")] public int Rows { get; set; } = 6;
+    /// <summary>
+    /// Attribute <c>password</c>: renders a password input. The current value is never rendered.
+    /// </summary>
     [HtmlAttributeName("password")] public bool Password { get; set; }
+    /// <summary>
+    /// Attribute <c>number</c>: renders <c>type="number"</c> plus a hidden <c>__Invariant</c> field so decimals are parsed with the invariant culture.
+    /// </summary>
     [HtmlAttributeName("number")] public bool Number { get; set; }
+    /// <summary>
+    /// Attribute <c>format</c>: .NET format string for the value of text and number inputs, e.g. <c>"{0:0.00}"</c>.
+    /// </summary>
     [HtmlAttributeName("format")] public string? Format { get; set; }
+    /// <summary>
+    /// Attribute <c>required</c>: adds the HTML <c>required</c> attribute (client-side only; server-side validation comes from the model).
+    /// </summary>
     [HtmlAttributeName("required")] public bool Required { get; set; }
+    /// <summary>
+    /// Attribute <c>step</c>: HTML <c>step</c> attribute, e.g. <c>"0.01"</c> for number inputs.
+    /// </summary>
     [HtmlAttributeName("step")] public string? Step { get; set; }
+    /// <summary>
+    /// Attribute <c>min</c>: HTML <c>min</c> attribute for number, date and time inputs (date format <c>yyyy-MM-dd</c>).
+    /// </summary>
     [HtmlAttributeName("min")] public string? Min { get; set; }
+    /// <summary>
+    /// Attribute <c>max</c>: HTML <c>max</c> attribute for number, date and time inputs (date format <c>yyyy-MM-dd</c>).
+    /// </summary>
     [HtmlAttributeName("max")] public string? Max { get; set; }
     /// <summary>
-    /// Defines the size of the field. Available for all types, except checkboxes.
+    /// Attribute <c>size</c>: Bulma size of label, control, addons and help (<c>Small</c>, <c>Normal</c>, <c>Medium</c>, <c>Large</c>; e.g. <c>size="Small"</c>).
+    /// Defaults to <see cref="Size.Normal"/>. Checkbox controls themselves are not resized.
     /// </summary>
     [HtmlAttributeName("size")] public Size FieldSize { get; set; } = Size.Normal;
+    /// <summary>
+    /// Attribute <c>readonly</c>: makes text-like inputs read-only. For a single checkbox, toggling is reverted via inline JavaScript.
+    /// </summary>
     [HtmlAttributeName("readonly")] public bool Readonly { get; set; }
+    /// <summary>
+    /// Attribute <c>disabled</c>: disables the input, select or checkbox. Browsers don't post disabled controls (the hidden <c>false</c> field of a checkbox is still posted).
+    /// </summary>
     [HtmlAttributeName("disabled")] public bool Disabled { get; set; }
 
     /// <summary>
-    /// Specifies the autocomplete attribute of the input text.
-    /// If set to false, the autocomplete will be set to 'off'.
+    /// Attribute <c>auto-complete</c>: if <see langword="false"/>, text-like inputs get <c>autocomplete="off"</c>. Otherwise no autocomplete attribute is rendered.
     /// </summary>
     [HtmlAttributeName("auto-complete")] public bool? AutoComplete { get; set; }
 
@@ -82,6 +195,7 @@ public class FieldTagHelper : TagHelper
     };
     private string StateClass => HasError ? " is-danger" : HasWarning || IsWarning ? " is-warning" : "";
 
+    /// <inheritdoc />
     public override async Task ProcessAsync(TagHelperContext context, TagHelperOutput output)
     {
         var childContent = (await output.GetChildContentAsync()).GetContent();
@@ -455,11 +569,21 @@ public class FieldTagHelper : TagHelper
         builder.AppendHtml("</div>");
     }
 
+    /// <summary>
+    /// Bulma control sizes for <see cref="FieldSize"/>.
+    /// </summary>
     public enum Size
     {
+        /// <summary>Bulma <c>is-small</c>.</summary>
         Small,
+
+        /// <summary>Default size, no size class.</summary>
         Normal,
+
+        /// <summary>Bulma <c>is-medium</c>.</summary>
         Medium,
+
+        /// <summary>Bulma <c>is-large</c>.</summary>
         Large
     }
 }

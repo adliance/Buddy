@@ -2,6 +2,21 @@ using Adliance.AspNetCore.Buddy.Abstractions;
 
 namespace Adliance.AspNetCore.Buddy.Template.Razor;
 
+/// <summary>
+/// Describes an email to be rendered by <see cref="IEmailRenderer"/>: recipients, optional sender, attachments, the Razor
+/// templates for subject, HTML and text body, and the view model. Constructors taking a <c>templateBaseName</c> use the
+/// directory <c>EmailTemplates</c> and the template names <c>{templateBaseName}.Subject</c>, <c>{templateBaseName}.Html</c> and
+/// <c>{templateBaseName}.Text</c>.
+/// </summary>
+/// <param name="to">The primary recipients.</param>
+/// <param name="cc">The carbon-copy recipients; may be empty.</param>
+/// <param name="bcc">The blind-carbon-copy recipients; may be empty.</param>
+/// <param name="templateDirectoryName">The directory below <c>Views</c> that contains the templates.</param>
+/// <param name="subjectTemplateName">The name of the subject template (without <c>.cshtml</c>).</param>
+/// <param name="htmlTemplateName">The name of the HTML body template.</param>
+/// <param name="textTemplateName">The name of the optional text body template.</param>
+/// <param name="viewModel">The view model passed to all templates.</param>
+/// <param name="attachments">Optional attachments.</param>
 public sealed class RenderableEmail(
     IEmailRecipient[] to,
     IEmailRecipient[] cc,
@@ -14,7 +29,7 @@ public sealed class RenderableEmail(
     params IEmailAttachment[] attachments)
 {
     /// <summary>
-    /// Name and e-mail address to show as the message origin.
+    /// Name and e-mail address to show as the message origin. <c>null</c> (default) uses the sender from the email configuration.
     /// </summary>
     public IEmailSender? Sender { get; init; }
 
@@ -63,6 +78,16 @@ public sealed class RenderableEmail(
     /// </summary>
     public object ViewModel { get; } = viewModel;
 
+    /// <summary>
+    /// Creates an email with explicitly named templates for multiple To recipients (no CC/BCC).
+    /// </summary>
+    /// <param name="to">The primary recipients.</param>
+    /// <param name="templateDirectoryName">The directory below <c>Views</c> that contains the templates.</param>
+    /// <param name="subjectTemplateName">The name of the subject template (without <c>.cshtml</c>).</param>
+    /// <param name="htmlTemplateName">The name of the HTML body template.</param>
+    /// <param name="textTemplateName">The name of the optional text body template.</param>
+    /// <param name="viewModel">The view model passed to all templates.</param>
+    /// <param name="attachments">Optional attachments.</param>
     public RenderableEmail(IEmailRecipient[] to, string templateDirectoryName, string subjectTemplateName, string htmlTemplateName, string textTemplateName, object viewModel,
         params IEmailAttachment[] attachments) : this(
         to,
@@ -77,6 +102,13 @@ public sealed class RenderableEmail(
     {
     }
 
+    /// <summary>
+    /// Creates an email for a single recipient using the templates <c>EmailTemplates/{templateBaseName}.Subject|Html|Text</c>.
+    /// </summary>
+    /// <param name="recipientAddress">The email address of the recipient; also used as display name.</param>
+    /// <param name="templateBaseName">The base name of the templates in <c>Views/EmailTemplates</c>.</param>
+    /// <param name="viewModel">The view model passed to all templates.</param>
+    /// <param name="attachments">Optional attachments.</param>
     public RenderableEmail(string recipientAddress, string templateBaseName, object viewModel, params IEmailAttachment[] attachments) : this(
         recipientAddress,
         DefaultTemplateDirectoryName,
@@ -88,6 +120,15 @@ public sealed class RenderableEmail(
     {
     }
 
+    /// <summary>
+    /// Creates an email for To, CC and BCC recipients using the templates <c>EmailTemplates/{templateBaseName}.Subject|Html|Text</c>.
+    /// </summary>
+    /// <param name="to">The primary recipients.</param>
+    /// <param name="cc">The carbon-copy recipients; may be empty.</param>
+    /// <param name="bcc">The blind-carbon-copy recipients; may be empty.</param>
+    /// <param name="templateBaseName">The base name of the templates in <c>Views/EmailTemplates</c>.</param>
+    /// <param name="viewModel">The view model passed to all templates.</param>
+    /// <param name="attachments">Optional attachments.</param>
     public RenderableEmail(IEmailRecipient[] to, IEmailRecipient[] cc, IEmailRecipient[] bcc, string templateBaseName, object viewModel, params IEmailAttachment[] attachments) : this(
         to,
         cc,
@@ -101,6 +142,13 @@ public sealed class RenderableEmail(
     {
     }
 
+    /// <summary>
+    /// Creates an email for multiple To recipients using the templates <c>EmailTemplates/{templateBaseName}.Subject|Html|Text</c>.
+    /// </summary>
+    /// <param name="to">The primary recipients.</param>
+    /// <param name="templateBaseName">The base name of the templates in <c>Views/EmailTemplates</c>.</param>
+    /// <param name="viewModel">The view model passed to all templates.</param>
+    /// <param name="attachments">Optional attachments.</param>
     public RenderableEmail(IEmailRecipient[] to, string templateBaseName, object viewModel, params IEmailAttachment[] attachments) : this(
         to,
         [],
@@ -114,6 +162,16 @@ public sealed class RenderableEmail(
     {
     }
 
+    /// <summary>
+    /// Creates an email with explicitly named templates for a single recipient.
+    /// </summary>
+    /// <param name="recipientAddress">The email address of the recipient; also used as display name.</param>
+    /// <param name="templateDirectoryName">The directory below <c>Views</c> that contains the templates.</param>
+    /// <param name="subjectTemplateName">The name of the subject template (without <c>.cshtml</c>).</param>
+    /// <param name="htmlTemplateName">The name of the HTML body template.</param>
+    /// <param name="textTemplateName">The name of the optional text body template.</param>
+    /// <param name="viewModel">The view model passed to all templates.</param>
+    /// <param name="attachments">Optional attachments.</param>
     public RenderableEmail(string recipientAddress, string templateDirectoryName, string subjectTemplateName, string htmlTemplateName, string textTemplateName, object viewModel,
         params IEmailAttachment[] attachments) : this(
         [

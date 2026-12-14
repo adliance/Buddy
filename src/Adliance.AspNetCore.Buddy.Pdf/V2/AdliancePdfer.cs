@@ -8,8 +8,32 @@ using System.Threading.Tasks;
 
 namespace Adliance.AspNetCore.Buddy.Pdf.V2;
 
+/// <summary>
+/// <see cref="IPdfer"/> implementation (V2) that calls the Adliance PDF service V2 over HTTP.
+/// Requests are sent as <c>POST</c> to <c>{ServerUrl}/</c> (<see cref="HtmlToPdf"/>), <c>{ServerUrl}/template</c>
+/// (<see cref="TemplateToPdf"/>), <c>{ServerUrl}/add-watermark</c> (<see cref="AddWatermark"/>) and
+/// <c>{ServerUrl}/pdf-metadata</c> (<see cref="GetPdfMetadata"/>).
+/// </summary>
+/// <remarks>
+/// <para>
+/// <see cref="IPdferConfiguration.ApiKeyPdf"/> is sent as <c>x-api-key</c> header for all endpoints except <c>/template</c>,
+/// which uses <see cref="IPdferConfiguration.ApiKeyTemplate"/>. <see cref="IPdferConfiguration.UserAgent"/> is sent as
+/// <c>User-Agent</c> header. A new <see cref="HttpClient"/> with <see cref="IPdferConfiguration.TimeoutSeconds"/> as timeout
+/// is created per call.
+/// </para>
+/// <para>
+/// Failed requests (non-success status code, network error or timeout) are retried up to three times with a non-blocking
+/// back-off of 2, 4 and 8 seconds before the last exception is rethrown. Registered as transient by
+/// <see cref="Extensions.BuddyServiceCollectionExtensions.AddPdf(Adliance.AspNetCore.Buddy.Abstractions.IBuddyServiceCollection)"/>.
+/// </para>
+/// </remarks>
+/// <param name="configuration">The connection settings for the PDF service.</param>
 public class AdliancePdfer(IPdferConfiguration configuration) : IPdfer
 {
+    /// <inheritdoc />
+    /// <exception cref="InvalidOperationException"><see cref="PdfOptions.Watermarks"/> contains a <see cref="TemplateWatermarkOptions"/>.</exception>
+    /// <exception cref="Exception"><see cref="IPdferConfiguration.ServerUrl"/> is empty, or the PDF service still returned a non-success status code after all retries (the message contains status code and response body).</exception>
+    /// <exception cref="TaskCanceledException">The last attempt exceeded <see cref="IPdferConfiguration.TimeoutSeconds"/>.</exception>
     public async Task<byte[]> HtmlToPdf(string html, PdfOptions options)
     {
         var paperSize = CalculatePaperSize(options.Size, options.PaperWidth, options.PaperHeight);
@@ -35,6 +59,9 @@ public class AdliancePdfer(IPdferConfiguration configuration) : IPdfer
         return await Send("/", configuration.ApiKeyPdf, parameters);
     }
 
+    /// <inheritdoc />
+    /// <exception cref="Exception"><see cref="IPdferConfiguration.ServerUrl"/> is empty, the response is not valid metadata JSON, or the PDF service still returned a non-success status code after all retries (the message contains status code and response body).</exception>
+    /// <exception cref="TaskCanceledException">The last attempt exceeded <see cref="IPdferConfiguration.TimeoutSeconds"/>.</exception>
     public async Task<PdfMetadata> GetPdfMetadata(byte[] pdfBytes)
     {
         var requestContent = new ByteArrayContent(pdfBytes);
@@ -56,6 +83,10 @@ public class AdliancePdfer(IPdferConfiguration configuration) : IPdfer
         }
     }
 
+    /// <inheritdoc />
+    /// <remarks><see cref="PdfOptions.Outline"/> is not sent to the <c>/template</c> endpoint and therefore has no effect here.</remarks>
+    /// <exception cref="Exception"><see cref="IPdferConfiguration.ServerUrl"/> is empty, or the PDF service still returned a non-success status code after all retries (the message contains status code and response body).</exception>
+    /// <exception cref="TaskCanceledException">The last attempt exceeded <see cref="IPdferConfiguration.TimeoutSeconds"/>.</exception>
     public async Task<byte[]> TemplateToPdf(string template, object model, TemplateOptions options)
     {
         var paperSize = CalculatePaperSize(options.Size, options.PaperWidth, options.PaperHeight);
@@ -86,6 +117,11 @@ public class AdliancePdfer(IPdferConfiguration configuration) : IPdfer
         return await Send("/template", configuration.ApiKeyTemplate, parameters);
     }
 
+    /// <inheritdoc />
+    /// <remarks>The PDF is sent base64 encoded inside a JSON body.</remarks>
+    /// <exception cref="InvalidOperationException"><paramref name="watermarks"/> contains a <see cref="TemplateWatermarkOptions"/>.</exception>
+    /// <exception cref="Exception"><see cref="IPdferConfiguration.ServerUrl"/> is empty, or the PDF service still returned a non-success status code after all retries (the message contains status code and response body).</exception>
+    /// <exception cref="TaskCanceledException">The last attempt exceeded <see cref="IPdferConfiguration.TimeoutSeconds"/>.</exception>
     public async Task<byte[]> AddWatermark(byte[] pdf, IEnumerable<WatermarkOptions> watermarks, AddWatermarkOptions? options = null)
     {
         var parameters = new

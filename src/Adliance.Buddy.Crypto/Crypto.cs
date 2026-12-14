@@ -5,12 +5,40 @@ using Microsoft.AspNetCore.Cryptography.KeyDerivation;
 
 namespace Adliance.Buddy.Crypto;
 
+/// <summary>
+/// Password/value hashing based on PBKDF2 (via <c>Microsoft.AspNetCore.Cryptography.KeyDerivation</c>) and cryptographically
+/// secure random strings. All members are static, stateless and thread-safe.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Two hash versions exist and produce different results; a hash can only be verified with the version that created it:
+/// </para>
+/// <list type="bullet">
+/// <item><description>V1 (<c>Hash</c>, <c>HashWithoutSalt</c>): PBKDF2 with HMAC-SHA1, 10,000 iterations, 32 byte output. Kept for
+/// compatibility with existing hashes; prefer V2 for new data.</description></item>
+/// <item><description>V2 (<c>HashV2</c>, <c>HashWithoutSaltV2</c>, <c>VerifyHashV2</c>): PBKDF2 with HMAC-SHA256, 600,000 iterations,
+/// 32 byte output. Noticeably slower by design.</description></item>
+/// </list>
+/// <para>
+/// The value is encoded as UTF-8; hashes are returned as base64 strings (44 characters). String salts are base64 encoded bytes;
+/// generated salts are 16 random bytes. <see cref="Guid"/> salts use the UTF-16 bytes of <c>salt.ToString()</c>.
+/// </para>
+/// </remarks>
+/// <example>
+/// <code>
+/// // store hash and salt
+/// string hash = Crypto.HashV2(password, out string salt);
+///
+/// // later: verify
+/// bool valid = Crypto.VerifyHashV2(enteredPassword, hash, salt);
+/// </code>
+/// </example>
 public static class Crypto
 {
     #region V1
 
     /// <summary>
-    /// Calculate a hash from a string value without a salt.
+    /// Calculate a V1 hash (PBKDF2-HMAC-SHA1) from a string value without a salt (an empty salt is used).
     /// </summary>
     /// <param name="value">The value.</param>
     /// <returns>The computed hash.</returns>
@@ -20,10 +48,10 @@ public static class Crypto
     }
 
     /// <summary>
-    /// Calculate a hash from a string value with a random generated salt.
+    /// Calculate a V1 hash (PBKDF2-HMAC-SHA1) from a string value with a random generated salt.
     /// </summary>
     /// <param name="value">The value.</param>
-    /// <param name="salt">The generated salt.</param>
+    /// <param name="salt">The generated salt (16 random bytes, base64 encoded). Store it next to the hash.</param>
     /// <returns>The computed hash.</returns>
     public static string Hash(string value, out string salt)
     {
@@ -32,10 +60,10 @@ public static class Crypto
     }
 
     /// <summary>
-    /// Calculate a hash from a string value with an optional salt.
+    /// Calculate a V1 hash (PBKDF2-HMAC-SHA1) from a string value with an optional salt.
     /// </summary>
     /// <param name="value">The value.</param>
-    /// <param name="salt">The optional salt as a base64 string.</param>
+    /// <param name="salt">The optional salt as a base64 string. <c>null</c> or empty means no salt (same as <see cref="HashWithoutSalt"/>).</param>
     /// <returns>The computed hash.</returns>
     /// <exception cref="FormatException">Thrown if the salt is an invalid base64 string.</exception>
     public static string Hash(string value, string? salt)
@@ -45,10 +73,10 @@ public static class Crypto
     }
 
     /// <summary>
-    /// Calculate a hash from a string value with a Guid salt.
+    /// Calculate a V1 hash (PBKDF2-HMAC-SHA1) from a string value with a Guid salt, e.g. the ID of the entity.
     /// </summary>
     /// <param name="value">The value.</param>
-    /// <param name="salt">The salt.</param>
+    /// <param name="salt">The salt; the UTF-16 bytes of its string representation are used.</param>
     /// <returns>The computed hash.</returns>
     public static string Hash(string value, Guid salt)
     {
@@ -66,7 +94,7 @@ public static class Crypto
     #region V2
 
     /// <summary>
-    /// Calculate a V2 hash from a string value without salt.
+    /// Calculate a V2 hash (PBKDF2-HMAC-SHA256) from a string value without salt (an empty salt is used).
     /// </summary>
     /// <param name="value">The value.</param>
     /// <returns>The computed hash.</returns>
@@ -76,10 +104,10 @@ public static class Crypto
     }
 
     /// <summary>
-    /// Calculate a V2 hash from a string value with a random generated salt.
+    /// Calculate a V2 hash (PBKDF2-HMAC-SHA256) from a string value with a random generated salt.
     /// </summary>
     /// <param name="value">The value.</param>
-    /// <param name="salt">The generated salt.</param>
+    /// <param name="salt">The generated salt (16 random bytes, base64 encoded). Store it next to the hash.</param>
     /// <returns>The computed hash.</returns>
     public static string HashV2(string value, out string salt)
     {
@@ -88,7 +116,7 @@ public static class Crypto
     }
 
     /// <summary>
-    /// Calculate a V2 hash from a string value with a salt.
+    /// Calculate a V2 hash (PBKDF2-HMAC-SHA256) from a string value with a salt.
     /// </summary>
     /// <param name="value">The value.</param>
     /// <param name="salt">The salt as a base64 string.</param>
@@ -100,10 +128,10 @@ public static class Crypto
     }
 
     /// <summary>
-    /// Calculate a hash from a string value with a Guid salt.
+    /// Calculate a V2 hash (PBKDF2-HMAC-SHA256) from a string value with a Guid salt, e.g. the ID of the entity.
     /// </summary>
     /// <param name="value">The value.</param>
-    /// <param name="salt">The salt.</param>
+    /// <param name="salt">The salt; the UTF-16 bytes of its string representation are used.</param>
     /// <returns>The computed hash.</returns>
     public static string HashV2(string value, Guid salt)
     {
@@ -129,6 +157,7 @@ public static class Crypto
     /// <param name="hash">The hash to compare to.</param>
     /// <param name="salt">The salt which should be used to calculate the hash.</param>
     /// <returns>True if the hashes match, otherwise false.</returns>
+    /// <exception cref="FormatException">Thrown if the salt is an invalid base64 string.</exception>
     public static bool VerifyHashV2(string value, string hash, string salt)
     {
         var hashToCompare = HashV2(value, salt);
@@ -160,9 +189,11 @@ public static class Crypto
     /// Generate a crypto secure random string.
     /// </summary>
     /// <param name="length">The desired string length. Must be greater than zero.</param>
-    /// <param name="charSet">The set of characters that should be used for generating the random string.</param>
+    /// <param name="charSet">The set of characters that should be used for generating the random string. Each position picks a character
+    /// uniformly from this string, so duplicate characters are more likely. Default: <c>A–Z</c>, <c>a–z</c> and <c>0–9</c>.</param>
     /// <returns>A crypto secure random string with the desired length and characters.</returns>
-    /// <exception cref="ArgumentException">Thrown if either the <paramref name="length"/> or <paramref name="charSet"/> is invalid.</exception>
+    /// <exception cref="ArgumentException">Thrown if <paramref name="length"/> is not greater than zero, or <paramref name="charSet"/> is
+    /// <c>null</c>, empty or has fewer than two characters.</exception>
     public static string RandomString(int length,
         string charSet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")
     {

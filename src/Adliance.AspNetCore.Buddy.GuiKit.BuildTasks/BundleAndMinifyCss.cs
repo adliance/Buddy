@@ -9,13 +9,36 @@ using Microsoft.Build.Framework;
 
 namespace Adliance.AspNetCore.Buddy.GuiKit.BuildTasks;
 
+/// <summary>
+/// MSBuild task that concatenates and minifies CSS files into one or more bundle files.
+/// Normally not used directly: the package's <c>build/Adliance.AspNetCore.Buddy.GuiKit.BuildTasks.targets</c> runs it after
+/// <c>Build</c> for all <c>CssBundle</c> items.
+/// </summary>
+/// <remarks>
+/// Minification is a simple text-based approach (not a CSS parser): <c>/* */</c> comments, tabs and line breaks are removed,
+/// runs of spaces are collapsed, and spaces after <c>:</c> and around <c>{</c>/<c>}</c> are removed.
+/// Line breaks are removed without inserting a space, so tokens that are only separated by a line break are joined.
+/// </remarks>
 public class BundleAndMinifyCss : Microsoft.Build.Utilities.Task
 {
+    /// <summary>
+    /// The CSS files to bundle. Each item needs the metadata <c>OutputFile</c> (the bundle path; relative paths are used as-is,
+    /// i.e. relative to the working directory of the build, normally the project directory). Items are grouped by <c>OutputFile</c>
+    /// and concatenated in item order.
+    /// </summary>
     [Required] public ITaskItem[] Files { get; set; } = [];
 
-    /// Base directory used to resolve relative paths in OutputFile metadata.
+    /// <summary>
+    /// Base directory used to resolve relative paths in OutputFile metadata. Currently never set, so relative paths are not resolved.
+    /// </summary>
     private string BaseDirectory { get; set; } = "";
 
+    /// <summary>
+    /// Writes one minified bundle per distinct <c>OutputFile</c>, creating its directory if needed and overwriting an existing file.
+    /// The bundle is rewritten on every run.
+    /// </summary>
+    /// <returns><c>false</c> if an item has no <c>OutputFile</c> metadata (an error is logged); otherwise <c>true</c>.
+    /// A missing or unreadable input file fails the task with an exception.</returns>
     public override bool Execute()
     {
         var success = true;

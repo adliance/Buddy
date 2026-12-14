@@ -8,7 +8,16 @@ using Microsoft.Extensions.Options;
 
 namespace Adliance.AspNetCore.Buddy.Authentication;
 
-/// <inheritdoc />
+/// <summary>
+/// Authentication handler that authenticates requests by an API key read from an HTTP header and/or a query string parameter
+/// (names from <see cref="IApiKeyAuthenticationConfiguration"/>) and validated by <see cref="IApiKeyAuthenticationService"/>.
+/// Register it with <c>AddApiKey&lt;TAuthConfiguration, TAuthService&gt;()</c>; it is not meant to be instantiated directly.
+/// </summary>
+/// <param name="options">The scheme options monitor.</param>
+/// <param name="logger">The logger factory.</param>
+/// <param name="encoder">The URL encoder.</param>
+/// <param name="authenticationService">Validates the API key and provides user name, roles and claims.</param>
+/// <param name="conf">Defines where the API key is read from.</param>
 // ReSharper disable once ClassNeverInstantiated.Global
 public class ApiKeyAuthenticationHandler(
     IOptionsMonitor<ApiKeyAuthenticationOptions> options,
@@ -18,6 +27,17 @@ public class ApiKeyAuthenticationHandler(
     IApiKeyAuthenticationConfiguration conf)
     : AuthenticationHandler<ApiKeyAuthenticationOptions>(options, logger, encoder)
 {
+    /// <summary>
+    /// Reads the API key from the configured query string parameter and HTTP header (the header wins if both are present and not blank),
+    /// validates it with <see cref="IApiKeyAuthenticationService.ValidateKey"/> and, on success, creates a <see cref="ClaimsPrincipal"/>
+    /// with a <see cref="ClaimTypes.Name"/> claim (if a user name is returned), one <see cref="ClaimTypes.Role"/> claim per role and all additional claims.
+    /// </summary>
+    /// <returns>
+    /// Success with the principal; failure <c>"No API key specified."</c> if no key is present and <see cref="IApiKeyAuthenticationConfiguration.AllowEmptyApiKey"/>
+    /// is <see langword="false"/>; failure <c>"API key invalid"</c> if the service rejects the key.
+    /// </returns>
+    /// <exception cref="Exception">Thrown when neither <see cref="IApiKeyAuthenticationConfiguration.HttpHeaderKey"/> nor
+    /// <see cref="IApiKeyAuthenticationConfiguration.QueryStringKey"/> is configured.</exception>
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         if (string.IsNullOrWhiteSpace(conf.HttpHeaderKey) && string.IsNullOrWhiteSpace(conf.QueryStringKey))
@@ -77,6 +97,11 @@ public class ApiKeyAuthenticationHandler(
         return AuthenticateResult.Success(ticket);
     }
 
+    /// <summary>
+    /// Sets the <c>WWW-Authenticate: API key, charset="UTF-8"</c> response header and returns the default 401 challenge.
+    /// </summary>
+    /// <param name="properties">The authentication properties of the challenge.</param>
+    /// <returns>A task.</returns>
     protected override async Task HandleChallengeAsync(AuthenticationProperties properties)
     {
         Response.Headers["WWW-Authenticate"] = "API key, charset=\"UTF-8\"";

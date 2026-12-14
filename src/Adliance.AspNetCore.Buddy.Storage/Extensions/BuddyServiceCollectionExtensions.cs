@@ -19,11 +19,26 @@ namespace Adliance.AspNetCore.Buddy.Storage.Extensions;
 public static class BuddyServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds Azure or local storage services to the specified <see cref="IServiceCollection"/>.
+    /// Registers <paramref name="configuration"/> as singleton <see cref="IStorageConfiguration"/> and, depending on
+    /// <see cref="IStorageConfiguration.Type"/>, <see cref="AzureStorage"/> or <see cref="LocalStorage"/> as transient
+    /// <see cref="IStorage"/> (see <see cref="AddAzureStorage(IBuddyServiceCollection, IStorageConfiguration)"/> and
+    /// <see cref="AddLocalStorage(IBuddyServiceCollection, IStorageConfiguration)"/>, including the optional Data Protection key storage).
     /// </summary>
     /// <param name="buddyServices">The <see cref="IBuddyServiceCollection" /> to add services to.</param>
     /// <param name="configuration">The <see cref="IStorageConfiguration"/> instance.</param>
     /// <returns>The <see cref="IBuddyServiceCollection" /> so that additional calls can be chained.</returns>
+    /// <exception cref="Exception">Thrown if the selected storage type lacks its required settings ("No storage configured.",
+    /// or the exceptions of <see cref="IStorageConfiguration.UseAzureStorage"/>/<see cref="IStorageConfiguration.UseLocalStorage"/>).</exception>
+    /// <example>
+    /// <code>
+    /// builder.Services.AddBuddy().AddStorage(new DefaultStorageConfiguration
+    /// {
+    ///     Type = StorageType.Local,
+    ///     LocalStorageBasePath = "/var/app-data/",
+    ///     AutomaticallyCreateDirectories = true
+    /// });
+    /// </code>
+    /// </example>
     public static IBuddyServiceCollection AddStorage(
         this IBuddyServiceCollection buddyServices,
         IStorageConfiguration configuration)
@@ -47,11 +62,19 @@ public static class BuddyServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Adds Azure or local storage to the specified <see cref="IServiceCollection"/>.
+    /// Binds <paramref name="configurationSection"/> to a <see cref="DefaultStorageConfiguration"/> (also registered as
+    /// <c>IOptions&lt;DefaultStorageConfiguration&gt;</c>) and calls <see cref="AddStorage(IBuddyServiceCollection, IStorageConfiguration)"/> with it.
     /// </summary>
     /// <param name="buddyServices">The <see cref="IBuddyServiceCollection" /> to add services to.</param>
-    /// <param name="configurationSection">The <see cref="IConfigurationSection"/> configuration section.</param>
+    /// <param name="configurationSection">The configuration section, e.g. <c>builder.Configuration.GetSection("Storage")</c>; keys as in <see cref="DefaultStorageConfiguration"/>.</param>
     /// <returns>The <see cref="IBuddyServiceCollection" /> so that additional calls can be chained.</returns>
+    /// <exception cref="ArgumentNullException">Thrown if the section does not exist or is empty.</exception>
+    /// <exception cref="Exception">Thrown if the selected storage type lacks its required settings.</exception>
+    /// <example>
+    /// <code>
+    /// builder.Services.AddBuddy().AddStorage(builder.Configuration.GetSection("Storage"));
+    /// </code>
+    /// </example>
     public static IBuddyServiceCollection AddStorage(
         this IBuddyServiceCollection buddyServices,
         IConfigurationSection configurationSection)
@@ -62,6 +85,15 @@ public static class BuddyServiceCollectionExtensions
         return AddStorage(buddyServices, configuration);
     }
 
+    /// <summary>
+    /// Binds <paramref name="configurationSection"/> to a <see cref="DefaultStorageConfiguration"/> (also registered as
+    /// <c>IOptions&lt;DefaultStorageConfiguration&gt;</c>) and calls <see cref="AddAzureStorage(IBuddyServiceCollection, IStorageConfiguration)"/> with it.
+    /// </summary>
+    /// <param name="buddyServices">The <see cref="IBuddyServiceCollection" /> to add services to.</param>
+    /// <param name="configurationSection">The configuration section; <c>Type</c> must be <c>"Azure"</c>.</param>
+    /// <returns>The <see cref="IBuddyServiceCollection" /> so that additional calls can be chained.</returns>
+    /// <exception cref="ArgumentNullException">Thrown if the section does not exist or is empty.</exception>
+    /// <exception cref="Exception">Thrown if <c>Type</c> is not <c>"Azure"</c> or no Azure connection information is configured.</exception>
     public static IBuddyServiceCollection AddAzureStorage(
         this IBuddyServiceCollection buddyServices,
         IConfigurationSection configurationSection)
@@ -78,6 +110,22 @@ public static class BuddyServiceCollectionExtensions
         return AddAzureStorage(buddyServices, configuration);
     }
 
+    /// <summary>
+    /// Registers <see cref="AzureStorage"/> as transient <see cref="IStorage"/> and as itself if
+    /// <see cref="IStorageConfiguration.UseAzureStorage"/> is <c>true</c>; does nothing otherwise. If
+    /// <see cref="IStorageConfiguration.ConfigureDataProtection"/> is set, also calls <c>AddDataProtection()</c> and persists the key
+    /// ring to the blob <c>aspnetcore-keys</c> in the container <see cref="IStorageConfiguration.DataProtectionContainer"/>
+    /// (using the same authentication as the storage).
+    /// </summary>
+    /// <remarks>
+    /// Unlike <see cref="AddStorage(IBuddyServiceCollection, IStorageConfiguration)"/>, this does not register
+    /// <see cref="IStorageConfiguration"/>, which <see cref="AzureStorage"/> needs; register it yourself
+    /// (e.g. <c>services.AddSingleton&lt;IStorageConfiguration&gt;(configuration)</c>).
+    /// </remarks>
+    /// <param name="buddyServices">The <see cref="IBuddyServiceCollection" /> to add services to.</param>
+    /// <param name="configuration">The storage configuration.</param>
+    /// <returns>The <see cref="IBuddyServiceCollection" /> so that additional calls can be chained.</returns>
+    /// <exception cref="Exception">Thrown if <c>Type</c> is Azure but no Azure connection information is configured.</exception>
     public static IBuddyServiceCollection AddAzureStorage(
         this IBuddyServiceCollection buddyServices,
         IStorageConfiguration configuration)
@@ -96,6 +144,15 @@ public static class BuddyServiceCollectionExtensions
         return buddyServices;
     }
 
+    /// <summary>
+    /// Binds <paramref name="configurationSection"/> to a <see cref="DefaultStorageConfiguration"/> (also registered as
+    /// <c>IOptions&lt;DefaultStorageConfiguration&gt;</c>) and calls <see cref="AddLocalStorage(IBuddyServiceCollection, IStorageConfiguration)"/> with it.
+    /// </summary>
+    /// <param name="buddyServices">The <see cref="IBuddyServiceCollection" /> to add services to.</param>
+    /// <param name="configurationSection">The configuration section; <c>Type</c> must be <c>"Local"</c> (the default).</param>
+    /// <returns>The <see cref="IBuddyServiceCollection" /> so that additional calls can be chained.</returns>
+    /// <exception cref="ArgumentNullException">Thrown if the section does not exist or is empty.</exception>
+    /// <exception cref="Exception">Thrown if <c>Type</c> is not <c>"Local"</c> or <c>LocalStorageBasePath</c> is not configured.</exception>
     public static IBuddyServiceCollection AddLocalStorage(
         this IBuddyServiceCollection buddyServices,
         IConfigurationSection configurationSection)
@@ -112,6 +169,22 @@ public static class BuddyServiceCollectionExtensions
         return AddLocalStorage(buddyServices, configuration);
     }
 
+    /// <summary>
+    /// Registers <see cref="LocalStorage"/> as transient <see cref="IStorage"/> and as itself if
+    /// <see cref="IStorageConfiguration.UseLocalStorage"/> is <c>true</c>; does nothing otherwise. If
+    /// <see cref="IStorageConfiguration.ConfigureDataProtection"/> is set, also calls <c>AddDataProtection()</c> and persists the keys
+    /// to the directory <see cref="IStorageConfiguration.LocalStorageBasePath"/>/<see cref="IStorageConfiguration.DataProtectionContainer"/>,
+    /// which is created immediately if missing.
+    /// </summary>
+    /// <remarks>
+    /// Unlike <see cref="AddStorage(IBuddyServiceCollection, IStorageConfiguration)"/>, this does not register
+    /// <see cref="IStorageConfiguration"/>, which <see cref="LocalStorage"/> needs; register it yourself
+    /// (e.g. <c>services.AddSingleton&lt;IStorageConfiguration&gt;(configuration)</c>).
+    /// </remarks>
+    /// <param name="buddyServices">The <see cref="IBuddyServiceCollection" /> to add services to.</param>
+    /// <param name="configuration">The storage configuration.</param>
+    /// <returns>The <see cref="IBuddyServiceCollection" /> so that additional calls can be chained.</returns>
+    /// <exception cref="Exception">Thrown if <c>Type</c> is Local but <c>LocalStorageBasePath</c> is not configured.</exception>
     public static IBuddyServiceCollection AddLocalStorage(
         this IBuddyServiceCollection buddyServices,
         IStorageConfiguration configuration)

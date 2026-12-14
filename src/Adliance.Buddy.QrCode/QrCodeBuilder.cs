@@ -11,10 +11,21 @@ using ZXing.QrCode.Internal;
 namespace Adliance.Buddy.QrCode;
 
 /// <summary>
-/// A simple-to-use builder to render fancy QR codes.
+/// A simple-to-use fluent builder to render fancy QR codes (rounded or squircle dots, custom brushes, center logo) as
+/// ImageSharp images. The QR matrix is encoded with ZXing.Net (UTF-8); drawing uses ImageSharp.Drawing.
+/// Configure with the <c>With...</c> methods and call <see cref="Render"/>. Not thread-safe; use one instance per QR code.
 /// </summary>
-/// <param name="content">The content encoded in the QR code</param>
-/// <typeparam name="TPixel"><see cref="SixLabors.ImageSharp.Image{TPixel}"/></typeparam>
+/// <param name="content">The content encoded in the QR code, e.g. a URL. Encoded as UTF-8.</param>
+/// <typeparam name="TPixel">The pixel format of the resulting <see cref="SixLabors.ImageSharp.Image{TPixel}"/>, e.g. <c>Rgba32</c>.</typeparam>
+/// <example>
+/// <code>
+/// using Image&lt;Rgba32&gt; qrCode = new QrCodeBuilder&lt;Rgba32&gt;("https://adliance.net")
+///     .WithDimensions(500, 500)
+///     .Rounded()
+///     .Render();
+/// qrCode.SaveAsPng("qr.png");
+/// </code>
+/// </example>
 public class QrCodeBuilder<TPixel>(string content)
     where TPixel : unmanaged, IPixel<TPixel>
 {
@@ -38,7 +49,9 @@ public class QrCodeBuilder<TPixel>(string content)
     private int _overlayMargin;
 
     /// <summary>
-    /// Sets the dimensions of the generated QR code image.
+    /// Sets the dimensions of the generated QR code image. Default: 250 × 250 pixels.
+    /// The QR code is scaled to fit (modules stay square, starting at the top-left margin); if the size is smaller than the number of modules (plus margin),
+    /// the code is drawn at one pixel per module and gets clipped.
     /// </summary>
     /// <param name="width">In pixels</param>
     /// <param name="height">In Pixels</param>
@@ -59,7 +72,8 @@ public class QrCodeBuilder<TPixel>(string content)
 
     /// <summary>
     /// Sets the error correction level of the QR code.
-    /// Default: low.
+    /// Default: low (<c>L</c>). Note that <see cref="WithOverlayImage"/> and <see cref="WithOverlayMargin"/> raise the level;
+    /// a later call to this method overrides that.
     /// </summary>
     /// <param name="level">The error correction level</param>
     /// <returns><see cref="QrCodeBuilder{TPixel}"/> for further calls</returns>
@@ -81,7 +95,8 @@ public class QrCodeBuilder<TPixel>(string content)
     }
 
     /// <summary>
-    /// Sets the background to be transparent.
+    /// Sets the background to be transparent (overrides <see cref="WithBackgroundBrush"/>). The inner ring of the finder
+    /// patterns stays solid white.
     /// </summary>
     /// <returns><see cref="QrCodeBuilder{TPixel}"/> for further calls</returns>
     public QrCodeBuilder<TPixel> Transparent()
@@ -92,7 +107,7 @@ public class QrCodeBuilder<TPixel>(string content)
 
     /// <summary>
     /// Sets the brush to paint the finder patterns in the corners.
-    /// Default: solid black.
+    /// Default: solid black. The ring between the outer and inner part of a finder pattern is always solid white.
     /// </summary>
     /// <param name="brush">The ImageSharp brush</param>
     /// <returns><see cref="QrCodeBuilder{TPixel}"/> for further calls</returns>
@@ -115,7 +130,8 @@ public class QrCodeBuilder<TPixel>(string content)
     }
 
     /// <summary>
-    /// Sets the finder patterns and content to be rendered rounded.
+    /// Sets the finder patterns and content to be rendered rounded. Shortcut for <see cref="WithRoundedFinderPattern"/> and
+    /// <see cref="WithRoundedContentDots"/>. Rounded takes precedence over squircle if both are set.
     /// </summary>
     /// <returns><see cref="QrCodeBuilder{TPixel}"/> for further calls</returns>
     public QrCodeBuilder<TPixel> Rounded()
@@ -125,7 +141,8 @@ public class QrCodeBuilder<TPixel>(string content)
     }
 
     /// <summary>
-    /// Sets the finder patterns and content to be rendered in a squircle shape.
+    /// Sets the finder patterns and content to be rendered in a squircle shape. Shortcut for <see cref="WithSquircleFinderPattern"/>
+    /// and <see cref="WithSquircleContentDots"/>.
     /// </summary>
     /// <returns><see cref="QrCodeBuilder{TPixel}"/> for further calls</returns>
     public QrCodeBuilder<TPixel> Squircle()
@@ -175,8 +192,10 @@ public class QrCodeBuilder<TPixel>(string content)
     }
 
     /// <summary>
-    /// Sets the content dots sizing factor to control the margin between dots.
+    /// Sets the size of squircle content dots relative to a module, to control the gap between dots.
+    /// Default: <c>0.96</c>. Only used together with <see cref="WithSquircleContentDots"/>.
     /// </summary>
+    /// <param name="factor">The size factor; <c>1</c> means dots touch each other.</param>
     /// <returns><see cref="QrCodeBuilder{TPixel}"/> for further calls</returns>
     public QrCodeBuilder<TPixel> WithSquircleContentDotsSize(float factor)
     {
@@ -185,7 +204,7 @@ public class QrCodeBuilder<TPixel>(string content)
     }
 
     /// <summary>
-    /// Sets the margin around the QR code.
+    /// Sets the margin (quiet zone) around the QR code. Default: 4 modules.
     /// </summary>
     /// <param name="numberOfDataPoints">The margin measured in the number of content dots.</param>
     /// <returns><see cref="QrCodeBuilder{TPixel}"/> for further calls</returns>
@@ -196,9 +215,10 @@ public class QrCodeBuilder<TPixel>(string content)
     }
 
     /// <summary>
-    /// Sets the image to be rendered over the center of the QR code.
+    /// Sets the image to be rendered over the center of the QR code. The dots behind it are cleared (filled with the background
+    /// brush). Raises the error correction level to <c>Q</c> if it is currently <c>L</c> or <c>M</c>.
     /// </summary>
-    /// <param name="image">An ImageSharp image</param>
+    /// <param name="image">An ImageSharp image. It is resized in place by <see cref="Render"/>, so pass a copy if you still need the original.</param>
     /// <returns><see cref="QrCodeBuilder{TPixel}"/> for further calls</returns>
     public QrCodeBuilder<TPixel> WithOverlayImage(Image image)
     {
@@ -212,8 +232,8 @@ public class QrCodeBuilder<TPixel>(string content)
     }
 
     /// <summary>
-    /// Sets a margin for the overlay image.
-    /// Used in combination with <see cref="WithOverlayImage"/>.
+    /// Sets a margin for the overlay image, i.e. how many additional modules around the image are cleared.
+    /// Used in combination with <see cref="WithOverlayImage"/>. Always sets the error correction level to <c>H</c>.
     /// </summary>
     /// <param name="numberOfDataPoints">The margin measured in the number of content dots.</param>
     /// <returns><see cref="QrCodeBuilder{TPixel}"/> for further calls</returns>
@@ -225,9 +245,10 @@ public class QrCodeBuilder<TPixel>(string content)
     }
 
     /// <summary>
-    /// Renders the final QR code image.
+    /// Encodes the content and renders the final QR code image. Each call creates a new image.
     /// </summary>
-    /// <returns>the resulting QR code image</returns>
+    /// <returns>the resulting QR code image; the caller owns and should dispose it</returns>
+    /// <exception cref="ZXing.WriterException">The content is too long for a QR code at the chosen error correction level.</exception>
     public Image<TPixel> Render()
     {
         Dictionary<EncodeHintType, object> encodingHints = new Dictionary<EncodeHintType, object>

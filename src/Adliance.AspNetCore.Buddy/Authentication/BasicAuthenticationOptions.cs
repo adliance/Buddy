@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Authentication;
 
 namespace Adliance.AspNetCore.Buddy.Authentication;
 
-/// <inheritdoc/>
+/// <summary>
+/// Options for the HTTP Basic authentication scheme. Adds nothing to <see cref="AuthenticationSchemeOptions"/>.
+/// </summary>
 public class BasicAuthenticationOptions : AuthenticationSchemeOptions
 {
 }

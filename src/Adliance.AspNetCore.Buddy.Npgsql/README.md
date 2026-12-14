@@ -11,11 +11,24 @@ Adds PostgreSQL support to ASP.NET Core projects that use Entity Framework Core 
 - [A health check](#health-check) for connectivity and pending migrations
 - [Hangfire storage](#hangfire) in PostgreSQL, including Entra authentication
 
+## Installation
+
+```
+dotnet add package Adliance.AspNetCore.Buddy.Npgsql
+```
+
+Target framework: `net11.0` (version 10.0.0.x targets `net10.0`). Depends on `Npgsql.EntityFrameworkCore.PostgreSQL`,
+`Microsoft.EntityFrameworkCore.Relational`, `Azure.Identity`, `Hangfire.Core` and `Hangfire.PostgreSql`. It does not depend on
+other Buddy packages.
+
 ## Setup library in an ASP.NET project
 
-The package offers the `AddDatabase<T>` extensions to register a `DbContext` that uses PostgreSQL.
+The package offers the `AddDatabase<T>` extensions to register a `DbContext` that uses PostgreSQL. They call
+`AddDbContext<T>` (scoped) with `UseNpgsql`, set the command timeout and enable [Entra authentication](#entra-authentication)
+if the connection string has no password.
 
 ```c#
+using Adliance.AspNetCore.Buddy.Npgsql;
 using Adliance.AspNetCore.Buddy.Npgsql.Extensions;
 
 // ...
@@ -28,7 +41,12 @@ builder.Services.AddDatabase<MyDbContext>(builder.Configuration.GetSection("MyDa
 
 // or with a connection string or a PostgresDatabaseOptions instance
 builder.Services.AddDatabase<MyDbContext>("Host=localhost;Database=mydb;Username=postgres;Password=secret");
+builder.Services.AddDatabase<MyDbContext>(new PostgresDatabaseOptions { ConnectionString = "...", CommandTimeoutSeconds = 30 });
 ```
+
+`AddDatabase<T>` reads the options once and does not register them as `IOptions<PostgresDatabaseOptions>`. The
+[migration](#migrations) and [Hangfire](#hangfire) overloads that take an `IServiceProvider` need that registration, so add
+`builder.Services.Configure<PostgresDatabaseOptions>(builder.Configuration.GetSection("Database"))` when you use them.
 
 ### Configuration (appsettings.json)
 
@@ -73,6 +91,10 @@ To use Entra authentication with a data source you build yourself, or with a cre
 `DefaultAzureCredential`, call `PostgresEntraAuthentication.Configure` directly:
 
 ```c#
+using Adliance.AspNetCore.Buddy.Npgsql;
+using Azure.Identity;
+using Npgsql;
+
 var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
 if (PostgresEntraAuthentication.IsRequired(connectionString))
 {
@@ -88,6 +110,9 @@ as critical instead of thrown, so the application still starts and can report it
 [health check](#health-check).
 
 ```c#
+using Adliance.AspNetCore.Buddy.Npgsql;
+using Adliance.AspNetCore.Buddy.Npgsql.Extensions;
+
 builder.Services.AddDatabase<MyDbContext>(builder.Configuration);
 builder.Services.Configure<PostgresDatabaseOptions>(builder.Configuration.GetSection("Database"));
 
@@ -97,7 +122,11 @@ await PostgresMigration.Run<MyDbContext, PostgresDatabaseOptions>(app.Services);
 ```
 
 Migrations are skipped when `EnableMigrations` is `false` or no connection string is configured. If no logger is
-passed, one is resolved from the service provider.
+passed, one is resolved from the service provider. While migrating, the command timeout is raised to
+`MigrationCommandTimeoutSeconds`. Cancellation via the `CancellationToken` is the only exception that is thrown.
+
+Other overloads: `PostgresMigration.Run<TContext, TOptions>(serviceProvider, databaseOptions)` takes the options directly, and
+`PostgresMigration.Run(dbContext, databaseOptions, logger)` works on a context instance you already have.
 
 ## Health check
 
@@ -110,6 +139,7 @@ passed, one is resolved from the service provider.
 
 ```c#
 using Adliance.AspNetCore.Buddy.Npgsql.Extensions;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 // ...
 
@@ -133,7 +163,9 @@ failure status is given.
 `PostgresDatabaseOptions`, so [Entra authentication](#entra-authentication) works the same way as for the `DbContext`.
 
 ```c#
+using Adliance.AspNetCore.Buddy.Npgsql;
 using Adliance.AspNetCore.Buddy.Npgsql.Extensions;
+using Hangfire;
 using Hangfire.PostgreSql;
 
 // ...
@@ -154,3 +186,28 @@ builder.Services.AddHangfire((serviceProvider, config) => config.UsePostgresStor
 The overload taking an `IServiceProvider` reads the options from `IOptions<TOptions>`, so they must be registered as
 shown above. `AddHangfire` and `AddHangfireServer` come from the `Hangfire.AspNetCore` package, which the application
 references itself.
+
+## API overview
+
+Namespace `Adliance.AspNetCore.Buddy.Npgsql`:
+
+- `PostgresDatabaseOptions`: connection string, migration switch and timeouts; can be subclassed for additional databases.
+- `PostgresEntraAuthentication`: `IsRequired(connectionString)` and `Configure(NpgsqlDataSourceBuilder[, TokenCredential])` for
+  passwordless Entra ID authentication.
+- `PostgresMigration`: `Run(...)` overloads that apply pending EF Core migrations and log instead of throw.
+
+Namespace `Adliance.AspNetCore.Buddy.Npgsql.Extensions`:
+
+- `ServiceCollectionExtensions`: `AddDatabase<T>(...)` on `IServiceCollection`.
+- `HealthChecksBuilderExtensions`: `AddPostgresCheck<T>(...)` on `IHealthChecksBuilder`.
+- `HangfireExtensions`: `UsePostgresStorage(...)` on Hangfire's `IGlobalConfiguration`.
+
+## Notes
+
+- Without `Username` in the connection string, the first Entra token is requested synchronously when the data source is built
+  (on first use of the `DbContext`, or immediately in `UsePostgresStorage`) to derive the username. If that fails, the call
+  throws.
+- `UsePostgresStorage` builds its own `NpgsqlDataSource`, separate from the one EF Core uses, and keeps it for the lifetime
+  of the application. With default `PostgreSqlStorageOptions`, Hangfire.PostgreSql creates its schema (`hangfire`) on startup.
+- An empty connection string does not fail at registration. The `DbContext` fails on first use, `PostgresMigration` logs
+  "No database is configured." and the health check reports a failure.

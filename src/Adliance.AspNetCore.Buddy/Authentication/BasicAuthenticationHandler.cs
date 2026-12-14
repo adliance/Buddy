@@ -10,8 +10,19 @@ using Microsoft.Extensions.Options;
 
 namespace Adliance.AspNetCore.Buddy.Authentication;
 
-/// <inheritdoc />
-/// <remarks>Thanks to https://github.com/cornflourblue/aspnet-core-basic-authentication-api</remarks>
+/// <summary>
+/// Authentication handler for HTTP Basic authentication (<c>Authorization: Basic base64(username:password)</c>). Credentials are
+/// verified by <see cref="IBasicAuthenticationService"/>. Register it with <c>AddBasicAuthentication&lt;TAuthService&gt;()</c>;
+/// it is not meant to be instantiated directly.
+/// </summary>
+/// <remarks>
+/// The challenge does not send a <c>WWW-Authenticate</c> header, so browsers will not show a login prompt.
+/// Based on https://github.com/cornflourblue/aspnet-core-basic-authentication-api.
+/// </remarks>
+/// <param name="options">The scheme options monitor.</param>
+/// <param name="logger">The logger factory.</param>
+/// <param name="encoder">The URL encoder.</param>
+/// <param name="authenticationService">Verifies user name and password.</param>
 public class BasicAuthenticationHandler(
     IOptionsMonitor<BasicAuthenticationOptions> options,
     ILoggerFactory logger,
@@ -19,6 +30,15 @@ public class BasicAuthenticationHandler(
     IBasicAuthenticationService authenticationService)
     : AuthenticationHandler<BasicAuthenticationOptions>(options, logger, encoder)
 {
+    /// <summary>
+    /// Parses the <c>Authorization</c> header, decodes the UTF-8 <c>username:password</c> pair and calls
+    /// <see cref="IBasicAuthenticationService.AuthenticateAsync"/>. On success the principal gets a <see cref="ClaimTypes.NameIdentifier"/>
+    /// claim (<see cref="BasicAuthenticationUser.Id"/>) and a <see cref="ClaimTypes.Name"/> claim (<see cref="BasicAuthenticationUser.Name"/>).
+    /// </summary>
+    /// <returns>
+    /// Success with the principal; failure <c>"Missing Authorization Header"</c>, <c>"Invalid Authorization Header"</c>
+    /// (malformed header, or the service threw), or <c>"Invalid Username or Password"</c> (service returned <see langword="null"/>).
+    /// </returns>
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         if (!Request.Headers.ContainsKey("Authorization") || Request.Headers.Authorization.Count == 0)

@@ -7,6 +7,18 @@ using System.Threading.Tasks;
 
 namespace Adliance.AspNetCore.Buddy.Storage.Local;
 
+/// <summary>
+/// <see cref="IStorage"/> implementation for the local file system. Path segments are combined with
+/// <see cref="System.IO.Path.Combine(string[])"/> below <see cref="IStorageConfiguration.LocalStorageBasePath"/>; the first
+/// segment acts as the "container" directory.
+/// </summary>
+/// <remarks>
+/// Useful for local development and tests. Missing directories are only created if
+/// <see cref="IStorageConfiguration.AutomaticallyCreateDirectories"/> is set; otherwise saving into a missing directory throws a
+/// <see cref="DirectoryNotFoundException"/>. Registered as transient by
+/// <see cref="Extensions.BuddyServiceCollectionExtensions.AddLocalStorage(Abstractions.IBuddyServiceCollection, IStorageConfiguration)"/>.
+/// </remarks>
+/// <param name="configuration">The storage configuration.</param>
 public class LocalStorage(IStorageConfiguration configuration) : IStorage
 {
     /// <inheritdoc cref="IStorage.Save(byte[],bool,string[])"/>
@@ -62,11 +74,13 @@ public class LocalStorage(IStorageConfiguration configuration) : IStorage
         return null;
     }
 
+    /// <inheritdoc />
     public Task<DateTime?> GetUpdatedUtc(params string[] path)
     {
         return GetUpdatedUtc(path, CancellationToken.None);
     }
 
+    /// <inheritdoc />
     public async Task<DateTime?> GetUpdatedUtc(string[] path, CancellationToken cancellationToken)
     {
         if (await Exists(path, cancellationToken))
@@ -77,11 +91,13 @@ public class LocalStorage(IStorageConfiguration configuration) : IStorage
         return null;
     }
 
+    /// <inheritdoc />
     public Task<DateTime?> GetCreatedUtc(params string[] path)
     {
         return GetCreatedUtc(path, CancellationToken.None);
     }
 
+    /// <inheritdoc />
     public async Task<DateTime?> GetCreatedUtc(string[] path, CancellationToken cancellationToken)
     {
         if (await Exists(path, cancellationToken))
@@ -109,11 +125,15 @@ public class LocalStorage(IStorageConfiguration configuration) : IStorage
         }
     }
 
+    /// <inheritdoc />
     public Task<Uri?> GetDownloadUrl(string niceName, DateTimeOffset expiresOn, params string[] path)
     {
         return GetDownloadUrl(niceName, expiresOn, path, CancellationToken.None);
     }
 
+    /// <inheritdoc />
+    /// <remarks>Returns <c>file://</c> + the combined file path; <paramref name="niceName"/> and <paramref name="expiresOn"/> are ignored.
+    /// The URL is only usable on the machine running the application.</remarks>
     public async Task<Uri?> GetDownloadUrl(string niceName, DateTimeOffset expiresOn, string[] path, CancellationToken cancellationToken)
     {
         if (await Exists(path, cancellationToken))
@@ -124,22 +144,26 @@ public class LocalStorage(IStorageConfiguration configuration) : IStorage
         return null;
     }
 
+    /// <inheritdoc />
     public Task<bool> Exists(params string[] path)
     {
         return Exists(path, CancellationToken.None);
     }
 
+    /// <inheritdoc />
     public Task<bool> Exists(string[] path, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(File.Exists(GetFilePath(path)));
     }
 
+    /// <inheritdoc />
     public Task Delete(params string[] path)
     {
         return Delete(path, CancellationToken.None);
     }
 
+    /// <inheritdoc />
     public async Task Delete(string[] path, CancellationToken cancellationToken)
     {
         if (await Exists(path, cancellationToken))
@@ -155,6 +179,9 @@ public class LocalStorage(IStorageConfiguration configuration) : IStorage
     }
 
     /// <inheritdoc cref="IStorage.List(string,CancellationToken)" />
+    /// <remarks>Files are returned sorted by <see cref="LocalStorageFile.ToString"/>. Their <see cref="IStorageFile.Path"/> is relative to
+    /// <see cref="IStorageConfiguration.LocalStorageBasePath"/>; if that path does not end with a directory separator, every
+    /// <see cref="IStorageFile.Path"/> starts with an additional empty segment.</remarks>
     public Task<IList<IStorageFile>> List(string path, CancellationToken cancellationToken)
     {
         var directoryPath = Path.GetDirectoryName(GetFilePath(path, "some_filename_that_is_not_used.txt"));
@@ -181,11 +208,13 @@ public class LocalStorage(IStorageConfiguration configuration) : IStorage
         return Task.FromResult<IList<IStorageFile>>(result);
     }
 
+    /// <inheritdoc />
     public Task<IList<string>> ListContainers()
     {
         return ListContainers(CancellationToken.None);
     }
 
+    /// <inheritdoc />
     public async Task<IList<string>> ListContainers(CancellationToken cancellationToken)
     {
         var directoryInfo = new DirectoryInfo(GetFilePath());

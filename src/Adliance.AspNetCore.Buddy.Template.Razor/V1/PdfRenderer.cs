@@ -7,14 +7,28 @@ using Microsoft.Extensions.Logging;
 namespace Adliance.AspNetCore.Buddy.Template.Razor.V1;
 
 /// <summary>
-/// Renders a razor template as PDF.
+/// Default V1 <see cref="IPdfRenderer"/>: renders the Razor templates with <see cref="ITemplater"/> and converts the HTML with the
+/// V1 <see cref="IPdfer"/> of <c>Adliance.AspNetCore.Buddy.Pdf</c> (wkhtmltopdf based PDF service).
+/// Register with <see cref="Extensions.BuddyServiceCollectionExtensions.AddRazorPdfV1Renderer"/> and register the V1 <see cref="IPdfer"/>
+/// with <c>AddPdf(...)</c> from <c>Adliance.AspNetCore.Buddy.Pdf.V1.Extensions</c>.
 /// </summary>
+/// <remarks>
+/// The header and footer templates are optional: if <c>HeaderHtml</c>/<c>FooterHtml</c> of the options is <c>null</c>, the
+/// header/footer template is rendered and written into the options object (which mutates the passed instance); if that fails
+/// (e.g. the template does not exist), no header/footer is used. The content and file name templates are required.
+/// </remarks>
 public class PdfRenderer : IPdfRenderer
 {
     private readonly ITemplater _templater;
     private readonly IPdfer _pdfer;
     private readonly ILogger<PdfRenderer> _logger;
 
+    /// <summary>
+    /// Creates the renderer; normally resolved from dependency injection.
+    /// </summary>
+    /// <param name="templater">Renders the Razor templates.</param>
+    /// <param name="pdfer">Converts the rendered HTML to PDF.</param>
+    /// <param name="logger">Logs rendering and conversion durations at trace level.</param>
     public PdfRenderer(ITemplater templater, IPdfer pdfer, ILogger<PdfRenderer> logger)
     {
         _templater = templater;

@@ -1,5 +1,13 @@
 namespace Adliance.AspNetCore.Buddy.Pdf.V2;
 
+/// <summary>
+/// A watermark stamped onto every page of a PDF, see <see cref="PdfOptions.Watermarks"/> and <see cref="IPdfer.AddWatermark"/>.
+/// The HTML is rendered once per page into a box at <see cref="X"/>/<see cref="Y"/>; like header and footer it supports the
+/// <c>current-page</c>/<c>total-pages</c> classes and the page-conditional classes <c>only-on-first-page</c>/<c>not-on-first-page</c>.
+/// </summary>
+/// <remarks>
+/// The watermark becomes part of the page content (not a toggleable annotation), but it is no tamper protection.
+/// </remarks>
 public class WatermarkOptions
 {
     /// <summary>

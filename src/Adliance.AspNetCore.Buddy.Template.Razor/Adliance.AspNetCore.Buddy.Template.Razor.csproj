@@ -11,14 +11,9 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/adliance/Buddy</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageReadmeFile>readme.md</PackageReadmeFile>
     <PackageProjectUrl>https://www.adliance.net</PackageProjectUrl>
     <Description>Library of utility methods and common functionality that are useful for most Adliance projects.</Description>
   </PropertyGroup>
-
-  <ItemGroup>
-    <None Include="readme.md" Pack="true" PackagePath="\" />
-  </ItemGroup>
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

@@ -8,8 +8,20 @@ using Microsoft.AspNetCore.Razor.TagHelpers;
 namespace Adliance.AspNetCore.Buddy.Template.Razor.TagHelpers;
 
 /// <summary>
-/// <see cref="ITagHelper"/> implementation targeting &lt;eimg&gt; elements.
+/// <see cref="ITagHelper"/> implementation targeting <c>&lt;eimg src="~/..."&gt;</c> elements: renders an <c>&lt;img&gt;</c> tag whose
+/// image is embedded as base64 data URI, so it shows up in emails and PDFs without loading external resources.
+/// Enable it with <c>@addTagHelper *, Adliance.AspNetCore.Buddy.Template.Razor</c>.
 /// </summary>
+/// <remarks>
+/// Only application-relative URLs (starting with <c>~/</c>) are embedded; the file is read from <c>wwwroot{url}</c> relative to the
+/// current working directory. The MIME type is <c>image/svg+xml</c> for <c>.svg</c> files and <c>image/gif</c> for everything else.
+/// Any error (e.g. file not found) is swallowed and the <c>src</c> attribute is left unchanged.
+/// </remarks>
+/// <example>
+/// <code>
+/// &lt;eimg src="~/images/logo.png" alt="Logo" /&gt;
+/// </code>
+/// </example>
 [HtmlTargetElement("eimg", Attributes = SrcAttributeName)]
 public class EmbeddedImageTagHelper : UrlResolutionTagHelper
 {
@@ -20,7 +32,7 @@ public class EmbeddedImageTagHelper : UrlResolutionTagHelper
     /// Source of the image.
     /// </summary>
     /// <remarks>
-    /// Passed through to the generated HTML in all cases.
+    /// Replaced by a <c>data:</c> URI if the image could be embedded, otherwise passed through unchanged.
     /// </remarks>
     [HtmlAttributeName(SrcAttributeName)]
     public string? Source { get; set; }
@@ -68,14 +80,32 @@ public class EmbeddedImageTagHelper : UrlResolutionTagHelper
         output.TagMode = TagMode.SelfClosing;
     }
 
+    /// <summary>
+    /// Maps an application-relative URL (e.g. <c>/images/logo.png</c>) to the file path <c>wwwroot/images/logo.png</c>,
+    /// relative to the current working directory.
+    /// </summary>
+    /// <param name="url">The resolved URL, starting with <c>/</c>.</param>
+    /// <returns>The relative file path.</returns>
     public static string BuildImagePath(string url) => $"wwwroot{url}";
 
+    /// <summary>
+    /// Reads the file at <paramref name="imgPath"/> and returns its content base64 encoded.
+    /// </summary>
+    /// <param name="imgPath">The path of the image file.</param>
+    /// <returns>The base64 encoded file content.</returns>
+    /// <exception cref="IOException">The file cannot be read (e.g. <see cref="FileNotFoundException"/>).</exception>
     public static string GetBase64StringForImage(string imgPath)
     {
         var imageBytes = File.ReadAllBytes(imgPath);
         return Convert.ToBase64String(imageBytes);
     }
 
+    /// <summary>
+    /// Returns the MIME type used in the data URI: <c>image/svg+xml</c> for <c>.svg</c> files (case-insensitive), otherwise <c>image/gif</c>
+    /// (also for PNG and JPEG files; browsers usually still display them).
+    /// </summary>
+    /// <param name="imgPath">The path or URL of the image; only its extension is used.</param>
+    /// <returns>The MIME type.</returns>
     public static string GetDataPartForImage(string imgPath)
     {
         return Path.GetExtension(imgPath).Equals(".svg", StringComparison.InvariantCultureIgnoreCase)

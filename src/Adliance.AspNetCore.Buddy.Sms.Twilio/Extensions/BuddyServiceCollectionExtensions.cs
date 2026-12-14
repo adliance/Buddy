@@ -10,12 +10,13 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Adliance.AspNetCore.Buddy.Sms.Twilio.Extensions;
 
 /// <summary>
-/// Extension methods for <see cref="IBuddyServiceCollection"/>.
+/// Extension methods for <see cref="IBuddyServiceCollection"/> to register Twilio as <see cref="ISmser"/>.
 /// </summary>
 public static class BuddyServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds Twilio to the specified <see cref="IServiceCollection"/>.
+    /// Registers <paramref name="smsConfiguration"/> as singleton <see cref="ITwilioSmsConfiguration"/> and
+    /// <see cref="TwilioSmser"/> as transient <see cref="ISmser"/>.
     /// </summary>
     /// <param name="buddyServices">The <see cref="IBuddyServiceCollection" /> to add services to.</param>
     /// <param name="smsConfiguration">The <see cref="ITwilioSmsConfiguration"/> instance.</param>
@@ -29,11 +30,14 @@ public static class BuddyServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Adds Twilio to the specified <see cref="IServiceCollection"/>.
+    /// Binds <paramref name="smsConfigurationSection"/> to a <see cref="TwilioSmsConfiguration"/> (keys <c>AccountSid</c>,
+    /// <c>AuthToken</c>, <c>FromPhoneNumber</c>) and registers it as singleton <see cref="ITwilioSmsConfiguration"/>, plus
+    /// <see cref="TwilioSmser"/> as transient <see cref="ISmser"/>. The section is read once at registration time.
     /// </summary>
     /// <param name="buddyServices">The <see cref="IBuddyServiceCollection" /> to add services to.</param>
-    /// <param name="smsConfigurationSection">The <see cref="IConfigurationSection"/> configuration section.</param>
+    /// <param name="smsConfigurationSection">The <see cref="IConfigurationSection"/> configuration section, e.g. <c>configuration.GetSection("Twilio")</c>.</param>
     /// <returns>The <see cref="IBuddyServiceCollection" /> so that additional calls can be chained.</returns>
+    /// <exception cref="ArgumentNullException">The section does not exist or has no values.</exception>
     public static IBuddyServiceCollection AddTwilio(this IBuddyServiceCollection buddyServices,
         IConfigurationSection smsConfigurationSection)
     {
